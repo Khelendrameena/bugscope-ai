@@ -225,7 +225,14 @@ def main():
     f.add_argument("--scorer", choices=["laya", "heuristic", "hev"], default="laya")
     f.add_argument("--max-pages", type=int, default=30)
     f.add_argument("--output", "-o", help="Save JSON report")
+    w = sub.add_parser("web", help="Local web page (scan + results + full report)")
+    w.add_argument("--port", type=int, default=8500)
+    w.add_argument("--no-browser", action="store_true")
     args = p.parse_args()
+    if args.cmd == "web":
+        from .web import serve
+        serve(port=args.port, open_browser=not args.no_browser)
+        return
     # Normalize scorer name
     args.scorer = "laya" if args.scorer == "laya" else "heuristic"
     if args.cmd == "scan":

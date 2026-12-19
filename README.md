@@ -57,6 +57,21 @@ Configuration (optional env vars):
 | `LAYA_MODEL_ID` | Override the Hugging Face model id |
 | `BUGSCOPE_LAYA=0` | Disable Laya, use heuristics |
 
+## Web page (easiest)
+
+```bash
+python -m bugscope web
+```
+
+Opens **http://localhost:8500** — enter the target, pick scorer
+(Laya / heuristic), max pages and subdomains, tick the in-scope
+confirmation, and hit **Scan**. You get live progress (stage, %,
+elapsed time, log), summary cards, a ranked searchable endpoint
+table with per-class score bars, click-any-endpoint details, the full
+report in the page, JSON/HTML download, copy-summary, cancel, and
+history of past scans (`~/.bugscope/scans`). Stdlib only, no extra
+install. Different port: `python -m bugscope web --port 9000`.
+
 ## Full Scope Scan
 
 ```bash

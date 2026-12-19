@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BugScope AI — Scan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:#0b1020;color:#e6e9f5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+h1{margin:0;font-size:30px}.sub{color:#8b93b8;margin:6px 0 20px}
+.card{background:#131a30;border:1px solid #232c4d;border-radius:16px;padding:18px;margin:14px 0}
+label{font-size:13px;color:#aab2d5;display:block;margin:10px 0 4px}
+input[type=text],input[type=number],select{width:100%;padding:11px;border-radius:10px;border:1px solid #2b3560;background:#0d1327;color:#fff;font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}@media(max-width:700px){.row{grid-template-columns:1fr}}
+button{background:#00c2a8;color:#04231d;border:0;padding:12px 22px;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer}
+button.ghost{background:#1c2547;color:#dbe1ff;font-size:13px;padding:8px 14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.bar{height:14px;background:#0d1327;border-radius:8px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00c2a8,#4d7cff);transition:width .4s}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid #2b3560;border-top-color:#00c2a8;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}
+@keyframes s{to{transform:rotate(360deg)}}
+#log{background:#070b18;border-radius:10px;padding:12px;font:12px/1.7 ui-monospace,monospace;max-height:190px;overflow:auto;white-space:pre-wrap;color:#9fe8da}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.num{font-size:30px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 6px;border-bottom:1px solid #20294a;text-align:left;vertical-align:top}
+tr.ep{cursor:pointer}tr.ep:hover{background:#182040}.url{word-break:break-all;color:#bcd0ff}
+.pill{padding:2px 8px;border-radius:99px;background:#24305c;font-size:11px;white-space:nowrap}
+.hi{color:#ff6b6b}.md{color:#ffd166}.lo{color:#7ee2b8}
+.sbar{height:7px;background:#0d1327;border-radius:5px;width:90px;display:inline-block;vertical-align:middle}
+.sbar i{display:block;height:100%;background:#4d7cff;border-radius:5px}
+.hidden{display:none}.err{color:#ff8a8a}.muted{color:#8b93b8;font-size:13px}
+</style></head><body><div class="wrap">
+<h1>🎯 BugScope AI</h1>
+<p class="sub">Site daalo → Scan dabao → Laya har endpoint ko score karega ki bug kahan milne ki sabse zyada chance hai. Score ranking hai, proof nahi — top wale haath se confirm karo.</p>
+
+<div class="card">
+<label>Target URL</label>
+<input type="text" id="target" placeholder="https://target.com">
+<div class="row">
+<div><label>Scorer</label><select id="scorer">
+<option value="laya">🧠 Laya (local AI, best)</option>
+<option value="heuristic">⚡ Heuristic (fast, rules only)</option></select></div>
+<div><label>Max pages crawl</label><input type="number" id="pages" value="50" min="5" max="500"></div>
+<div><label>Subdomains</label><select id="subs">
+<option value="">Nahi — sirf ye site</option><option value="1">Haan — full scope (slow)</option></select></div>
+</div>
+<label style="margin-top:16px;font-size:14px;color:#e6e9f5">
+<input type="checkbox" id="auth"> ✅ Ye target in-scope hai / mere paas permission hai</label>
+<p><button id="go" onclick="start()">🔍 Scan shuru karo</button>
+<button class="ghost hidden" id="cancel" onclick="cancel()">⏹ Cancel</button></p>
+<p class="err" id="err"></p>
+</div>
+
+<div class="card hidden" id="prog">
+<div><span class="spin" id="spin"></span> <b id="stage">Starting…</b>
+<span class="muted" id="meta"></span></div>
+<div class="bar"><i id="fill"></i></div>
+<div id="log"></div>
+</div>
+
+<div id="results" class="hidden">
+<div class="cards" id="cards"></div>
+<div class="card">
+<b id="rtitle"></b><p class="muted" id="rmeta"></p>
+<p><button class="ghost" onclick="dl('json')">⬇ Report JSON</button>
+<button class="ghost" onclick="dl('html')">⬇ Full report HTML</button>
+<button class="ghost" onclick="copySum()">📋 Copy summary</button></p>
+<div class="row">
+<input type="text" id="q" placeholder="🔎 Endpoint search…" oninput="draw()">
+<select id="fv" onchange="draw()"><option value="">Sab vuln classes</option></select>
+<select id="sort" onchange="draw()">
+<option value="score">Score: zyada pehle</option><option value="url">URL A–Z</option>
+<option value="method">Method</option></select></div>
+<div style="overflow:auto"><table><thead><tr><th>Score</th><th>Top vuln</th>
+<th>Method</th><th>Endpoint</th><th>Source</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div id="detail"></div>
+</div></div>
+
+<div class="card"><b>🕘 Pichhle scans</b><div id="hist" class="muted">…</div></div>
+</div>
+<script>
+let job=null,timer=null,rep=null;
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function start(){
+ $('err').textContent='';
+ const r=await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({target:$('target').value,scorer:$('scorer').value,
+   max_pages:+$('pages').value,subdomains:!!$('subs').value,authorized:$('auth').checked})});
+ const d=await r.json();
+ if(!r.ok){$('err').textContent=d.error||'Error';return}
+ job=d.id;$('prog').classList.remove('hidden');$('results').classList.add('hidden');
+ $('cancel').classList.remove('hidden');$('go').disabled=true;$('spin').style.display='';
+ timer=setInterval(poll,700);poll();
+}
+async function poll(){
+ const d=await (await fetch('/api/jobs/'+job)).json();
+ $('stage').textContent=d.stage;$('fill').style.width=d.percent+'%';
+ $('meta').textContent=` · ${d.percent}% · ${d.elapsed}s · ${d.target}`;
+ $('log').textContent=d.log.join('\n');$('log').scrollTop=1e9;
+ if(d.status!=='running'){
+  clearInterval(timer);$('go').disabled=false;$('cancel').classList.add('hidden');$('spin').style.display='none';
+  if(d.status==='done'){show(d.report);history()}
+  else $('err').textContent=d.error||('Scan '+d.status);
+ }
+}
+async function cancel(){await fetch('/api/jobs/'+job+'/cancel',{method:'POST',body:'{}'})}
+function cls(p){return p>=.6?'hi':p>=.35?'md':'lo'}
+function show(r){
+ rep=r;$('results').classList.remove('hidden');
+ const s=r.summary;
+ $('cards').innerHTML=[['Endpoints',s.total,''],['🔴 High',s.high,'hi'],
+  ['🟡 Medium',s.medium,'md'],['🟢 Low',s.low,'lo']]
+  .map(x=>`<div class="card" style="margin:0"><div class="num ${x[2]}">${x[1]}</div>${x[0]}</div>`).join('');
+ $('rtitle').textContent='📄 Full report — '+r.target;
+ $('rmeta').textContent=`${r.date} · ${r.duration_s}s · Engine: ${r.engine} · ${r.note}`;
+ const vs=[...new Set(r.endpoints.map(e=>e.top_vuln))];
+ $('fv').innerHTML='<option value="">Sab vuln classes</option>'+vs.map(v=>`<option>${esc(v)}</option>`).join('');
+ $('detail').innerHTML='';draw();
+}
+function draw(){
+ if(!rep)return;
+ let eps=rep.endpoints.filter(e=>(!$('q').value||e.url.toLowerCase().includes($('q').value.toLowerCase()))
+   &&(!$('fv').value||e.top_vuln===$('fv').value));
+ const s=$('sort').value;
+ eps=[...eps].sort((a,b)=>s==='url'?a.url.localeCompare(b.url):s==='method'?a.method.localeCompare(b.method):b.top_probability-a.top_probability);
+ $('tb').innerHTML=eps.map(e=>{const i=rep.endpoints.indexOf(e);return `<tr class="ep" onclick="detail(${i})">
+  <td class="${cls(e.top_probability)}"><b>${Math.round(e.top_probability*100)}%</b><br>
+  <span class="sbar"><i style="width:${e.top_probability*100}%"></i></span></td>
+  <td><span class="pill">${esc(e.top_vuln)}</span></td><td>${esc(e.method)}</td>
+  <td class="url">${esc(e.url)}</td><td>${esc(e.source)}${e.requires_auth?' 🔒':''}</td></tr>`}).join('')
+  ||'<tr><td colspan=5 class="muted">Kuch nahi mila is filter me</td></tr>';
+}
+function detail(i){
+ const e=rep.endpoints[i];
+ $('detail').innerHTML=`<div class="card"><b>${esc(e.method)} ${esc(e.url)}</b>
+ <p class="muted">Source: ${esc(e.source)} · Auth: ${e.requires_auth?'yes':'no/unknown'} ·
+ Params: ${esc((e.params||[]).join(', ')||'none')}</p>
+ ${Object.entries(e.scores).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+  `<div style="margin:5px 0">${esc(k)} — <b>${Math.round(v*100)}%</b>
+   <span class="sbar" style="width:220px"><i style="width:${v*100}%"></i></span></div>`).join('')}
+ ${e.js_context?`<p class="muted">JS: ${esc(e.js_context)}</p>`:''}
+ <p class="muted">Agla step: is endpoint ko haath se test karo (Burp), score sirf ishara hai.</p></div>`;
+ $('detail').scrollIntoView({behavior:'smooth'});
+}
+function dl(kind){
+ const a=document.createElement('a');
+ a.href=kind==='html'?`/api/report/${rep.id}/html`:`/api/report/${rep.id}`;
+ a.download=`bugscope-${rep.id}.${kind}`;a.click();
+}
+function copySum(){
+ const s=rep.summary,t=`BugScope: ${rep.target}\nEndpoints ${s.total} (high ${s.high}, medium ${s.medium}, low ${s.low})\nTop:\n`+
+ rep.endpoints.slice(0,10).map(e=>`${Math.round(e.top_probability*100)}% ${e.top_vuln} ${e.method} ${e.url}`).join('\n');
+ navigator.clipboard.writeText(t);alert('Summary copy ho gayi ✓');
+}
+async function history(){
+ const h=await (await fetch('/api/history')).json();
+ $('hist').innerHTML=h.length?h.map(x=>`<p><a href="#" style="color:#8fd8ff"
+  onclick="openRep('${x.id}');return false">${esc(x.target)}</a>
+  — ${esc(x.date)} · ${x.summary.total} endpoints · 🔴 ${x.summary.high}</p>`).join('')
+  :'Abhi koi scan nahi hua.';
+}
+async function openRep(id){show(await (await fetch('/api/report/'+id)).json());
+ window.scrollTo({top:$('results').offsetTop,behavior:'smooth'})}
+history();
+</script></body></html>
