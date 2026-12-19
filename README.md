@@ -28,6 +28,38 @@ No API key, no cloud call, no endpoint data leaves your machine.
 - The model only sees the endpoint's URL, method, parameter names, auth flag,
   discovery source and JS snippet. It does not test the endpoint.
 
+## Evidence, abstention and honest reports (2026-12-19 audit)
+
+Full audit: [`docs/AUDIT.md`](docs/AUDIT.md). The first real scan reported
+33/33 "high risk", 29 of them one identical SPA shell page. Now:
+
+- Two random-path probes per host (inside the same rate limit) identify
+  catch-all/soft-404 shells; identical response bodies are duplicates,
+  never findings, and never sent to the model. Sensitive files must also
+  *look* like the file (`.git/HEAD` starts `ref:`, `.env` has `KEY=` lines).
+- Every finding separates **ranking score / confidence (`null` until
+  calibration is measured) / severity (concrete evidence only, never a
+  score) / evidence quality / verification / scope**, with an explanation
+  and limitations. Signal-free endpoints get an explicit **abstention**,
+  and flat Laya output (all classes ~equal) is recorded and ignored.
+- Auth is observed (401/403/login redirect, or actually served logged-out)
+  or `"unknown"` — never assumed false.
+- Configurable scope (`--scope "example.com,*.example.com"`, or the web
+  field). Third-party scripts/links are a separate inventory, not bugs.
+- Dashboard counters: candidates / confirmed / unverified / abstained /
+  duplicate / rejected / third-party. **Confirmed only happens when you
+  click confirm after manual testing.**
+
+```bash
+python -m bugscope scan https://target.com --check-files --scope "*.target.com"
+python scripts/benchmark.py              # offline labelled fixtures + baselines
+python scripts/benchmark.py --with-laya  # + real Laya, on your GPU machine
+```
+
+Benchmark limits, plainly: synthetic hand-labelled patterns, so it is a
+regression benchmark, not real-world accuracy. Laya's real accuracy is
+unknown until `--with-laya` runs on a machine with the model.
+
 ## Quick start
 
 Python 3.10+ (Laya requirement).
@@ -67,8 +99,8 @@ Opens **http://localhost:8500** — enter the target, pick scorer
 (Laya / heuristic), max pages, subdomains, request speed,
 HackerOne username / custom header, tick the in-scope
 confirmation, and hit **Scan**. You get live progress (stage, %,
-elapsed time, log), summary cards, a ranked searchable endpoint
-table with per-class score bars, click-any-endpoint details, the full
+elapsed time, log), evidence counters, a ranked searchable endpoint
+table (category / class / evidence / verification), click-any-endpoint details, the full
 report in the page, JSON/HTML download, copy-summary, cancel, and
 history of past scans (`~/.bugscope/scans`). Stdlib only, no extra
 install. Different port: `python -m bugscope web --port 9000`.

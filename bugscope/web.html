@@ -17,7 +17,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid #2b3560;border-top-color:#00c2a8;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px}
 @keyframes s{to{transform:rotate(360deg)}}
 #log{background:#070b18;border-radius:10px;padding:12px;font:12px/1.7 ui-monospace,monospace;max-height:190px;overflow:auto;white-space:pre-wrap;color:#9fe8da}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.num{font-size:30px;font-weight:800}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.num{font-size:30px;font-weight:800}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 6px;border-bottom:1px solid #20294a;text-align:left;vertical-align:top}
 tr.ep{cursor:pointer}tr.ep:hover{background:#182040}.url{word-break:break-all;color:#bcd0ff}
 .pill{padding:2px 8px;border-radius:99px;background:#24305c;font-size:11px;white-space:nowrap}
@@ -64,7 +64,15 @@ tr.ep{cursor:pointer}tr.ep:hover{background:#182040}.url{word-break:break-all;co
 <input type="text" id="hname" placeholder="Header naam, jaise X-BugBounty"></div>
 </div>
 <div class="row"><div><label>Custom header value</label>
-<input type="text" id="hvalue" placeholder="Value"></div></div>
+<input type="text" id="hvalue" placeholder="Value"></div>
+<div><label>Scope (optional) — khaali = sirf target host</label>
+<input type="text" id="scope" placeholder="example.com, *.example.com"></div>
+<div><label>Sensitive files</label><select id="files">
+<option value="1">Check karo (catch-all + body verified)</option>
+<option value="">Nahi</option></select></div></div>
+<p class="muted">Scan se pehle 2 random-path probe jati hain (usi rate limit me) taaki SPA/WAF ka
+catch-all page pehchana ja sake — wahi page dene wale paths finding nahi bante.
+External links/scripts alag inventory me jate hain, bug nahi maane jate.</p>
 <p class="muted">Limit poore scan par ek saath lagti hai — parallel subdomains bhi milkar
 usse zyada request nahi bhej sakte. Har request par BugScope ka User-Agent aur upar wale
 headers jayenge. Header ki value report me save nahi hoti.</p>
@@ -95,9 +103,9 @@ headers jayenge. Header ki value report me save nahi hoti.</p>
 <select id="sort" onchange="draw()">
 <option value="score">Score: zyada pehle</option><option value="url">URL A–Z</option>
 <option value="method">Method</option></select></div>
-<div style="overflow:auto"><table><thead><tr><th>Score</th><th>Top vuln</th>
-<th>Method</th><th>Endpoint</th><th>Source</th></tr></thead><tbody id="tb"></tbody></table></div>
-<div id="detail"></div>
+<div style="overflow:auto"><table><thead><tr><th>Category</th><th>Class</th>
+<th>Evidence</th><th>Method</th><th>Endpoint</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div id="detail"></div><div id="refs"></div>
 </div></div>
 
 <div class="card"><b>🕘 Pichhle scans</b><div id="hist" class="muted">…</div></div>
@@ -134,7 +142,7 @@ async function start(){
   body:JSON.stringify({target:$('target').value,scorer:$('scorer').value,
    max_pages:+$('pages').value,subdomains:!!$('subs').value,rate:+$('rate').value,
    h1_username:$('h1').value,header_name:$('hname').value,header_value:$('hvalue').value,
-   authorized:$('auth').checked})});
+   scope:$('scope').value,check_files:!!$('files').value,authorized:$('auth').checked})});
  const d=await r.json();
  if(!r.ok){$('err').textContent=d.error||'Error';return}
  job=d.id;$('prog').classList.remove('hidden');$('results').classList.add('hidden');
@@ -157,40 +165,66 @@ function cls(p){return p>=.6?'hi':p>=.35?'md':'lo'}
 function show(r){
  rep=r;$('results').classList.remove('hidden');
  const s=r.summary;
- $('cards').innerHTML=[['Endpoints',s.total,''],['🔴 High',s.high,'hi'],
-  ['🟡 Medium',s.medium,'md'],['🟢 Low',s.low,'lo']]
+ $('cards').innerHTML=[['Endpoints',s.total,''],['🎯 Candidates',s.predicted??s.high??0,'md'],
+  ['✅ Confirmed',s.confirmed??0,'lo'],['❓ Unverified',s.unverified??0,''],
+  ['🤷 Abstained',s.abstained??0,''],['👯 Duplicate/catch-all',s.duplicate??0,''],
+  ['🚫 Rejected',s.rejected??0,''],['🌐 Third-party refs',s.third_party_references??0,'']]
   .map(x=>`<div class="card" style="margin:0"><div class="num ${x[2]}">${x[1]}</div>${x[0]}</div>`).join('');
  $('rtitle').textContent='📄 Full report — '+r.target;
  $('rmeta').textContent=`${r.date} · ${r.duration_s}s · Engine: ${r.engine}`+(r.rate_rps?` · max ${r.rate_rps} req/sec`:'')
-  +((r.request_headers||[]).length?` · headers: ${r.request_headers.join(', ')}`:'')+` · ${r.note}`;
- const vs=[...new Set(r.endpoints.map(e=>e.top_vuln))];
+  +((r.request_headers||[]).length?` · headers: ${r.request_headers.join(', ')}`:'')
+  +(r.scope?` · scope: ${r.scope}`:'')+(r.catch_all?` · ${r.catch_all}`:'')+` · ${r.note}`;
+ const vs=[...new Set(r.endpoints.map(e=>(e.finding||{}).vuln_class||e.top_vuln).filter(Boolean))];
  $('fv').innerHTML='<option value="">Sab vuln classes</option>'+vs.map(v=>`<option>${esc(v)}</option>`).join('');
+ const refs=r.third_party_references||[];
+ $('refs').innerHTML=refs.length?`<div class="card"><b>🌐 Third-party references (${refs.length}) — inventory hai, bugs nahi</b>`
+  +refs.slice(0,60).map(x=>`<p class="muted url">${esc(x.url)} <span class="pill">${esc(x.kind||'')}</span></p>`).join('')+'</div>':'';
  $('detail').innerHTML='';draw();
 }
 function draw(){
  if(!rep)return;
  let eps=rep.endpoints.filter(e=>(!$('q').value||e.url.toLowerCase().includes($('q').value.toLowerCase()))
-   &&(!$('fv').value||e.top_vuln===$('fv').value));
+   &&(!$('fv').value||((e.finding||{}).vuln_class||e.top_vuln)===$('fv').value));
  const s=$('sort').value;
- eps=[...eps].sort((a,b)=>s==='url'?a.url.localeCompare(b.url):s==='method'?a.method.localeCompare(b.method):b.top_probability-a.top_probability);
- $('tb').innerHTML=eps.map(e=>{const i=rep.endpoints.indexOf(e);return `<tr class="ep" onclick="detail(${i})">
-  <td class="${cls(e.top_probability)}"><b>${Math.round(e.top_probability*100)}%</b><br>
-  <span class="sbar"><i style="width:${e.top_probability*100}%"></i></span></td>
-  <td><span class="pill">${esc(e.top_vuln)}</span></td><td>${esc(e.method)}</td>
-  <td class="url">${esc(e.url)}</td><td>${esc(e.source)}${e.requires_auth?' 🔒':''}</td></tr>`}).join('')
-  ||'<tr><td colspan=5 class="muted">Kuch nahi mila is filter me</td></tr>';
+ if(s!=='score')eps=[...eps].sort((a,b)=>s==='url'?a.url.localeCompare(b.url):a.method.localeCompare(b.method));
+ const icon={potential_issue:'🎯 candidate',duplicate:'👯 duplicate',insufficient_evidence:'🤷 abstain',third_party_reference:'🌐 third-party'};
+ $('tb').innerHTML=eps.map(e=>{const i=rep.endpoints.indexOf(e),f=e.finding||{};
+  return `<tr class="ep" onclick="detail(${i})">
+  <td><span class="pill">${esc(icon[f.category]||f.category||'purani report')}</span></td>
+  <td>${esc(f.vuln_class||'—')}</td><td>${esc(f.evidence_quality||'—')}</td><td>${esc(e.method)}</td>
+  <td class="url">${esc(e.url)}</td>
+  <td>${esc(f.verification_status||'unverified')}${e.requires_auth===true?' 🔒':''}</td></tr>`}).join('')
+  ||'<tr><td colspan=6 class="muted">Kuch nahi mila is filter me</td></tr>';
 }
 function detail(i){
- const e=rep.endpoints[i];
+ const e=rep.endpoints[i],f=e.finding||{},o=f.observed||{};
  $('detail').innerHTML=`<div class="card"><b>${esc(e.method)} ${esc(e.url)}</b>
- <p class="muted">Source: ${esc(e.source)} · Auth: ${e.requires_auth?'yes':'no/unknown'} ·
- Params: ${esc((e.params||[]).join(', ')||'none')}</p>
- ${Object.entries(e.scores).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
-  `<div style="margin:5px 0">${esc(k)} — <b>${Math.round(v*100)}%</b>
-   <span class="sbar" style="width:220px"><i style="width:${v*100}%"></i></span></div>`).join('')}
+ <p class="muted">Category: <b>${esc(f.category||'—')}</b> · Class: ${esc(f.vuln_class||'—')} ·
+ Evidence: <b>${esc(f.evidence_quality||'—')}</b> · Severity: ${esc(f.severity||'unknown')} ·
+ Confidence: ${f.confidence==null?'unmeasured (null)':esc(f.confidence)} ·
+ Verification: <b>${esc(f.verification_status||'unverified')}</b><br>
+ Source: ${esc(e.source)} · Scope: ${esc(f.scope_status||'unknown')} ·
+ Auth: ${esc(String(f.requires_auth??'unknown'))} · Params: ${esc((e.params||[]).join(', ')||'none')}<br>
+ Observed: status ${esc(o.status_code??'kabhi request nahi hua')} · ${esc(o.response_length??'—')} bytes
+ ${o.catch_all?'· ⚠️ catch-all shell':''}${o.content_verified?'· ✅ body verified':''}</p>
+ <p><b>Kyun:</b> ${esc(f.explanation||'')}</p>
+ ${(f.limitations||[]).map(l=>`<p class="muted">• ${esc(l)}</p>`).join('')}
+ <p class="muted">Ranking scores (probability NAHI): ${Object.entries(e.scores||{}).map(([k,v])=>esc(k)+' '+v).join(' · ')}</p>
  ${e.js_context?`<p class="muted">JS: ${esc(e.js_context)}</p>`:''}
- <p class="muted">Agla step: is endpoint ko haath se test karo (Burp), score sirf ishara hai.</p></div>`;
+ <p><button class="ghost" onclick="verify(${i},'confirmed')">✅ Maine haath se confirm kiya</button>
+ <button class="ghost" onclick="verify(${i},'rejected')">🚫 Reject (false positive)</button>
+ <button class="ghost" onclick="verify(${i},'unverified')">↩ Unverified</button></p>
+ <p class="muted">Confirmed sirf tumhare manual test se hota hai — tool kabhi khud confirm nahi karta.</p></div>`;
  $('detail').scrollIntoView({behavior:'smooth'});
+}
+async function verify(i,status){
+ const e=rep.endpoints[i];
+ const r=await fetch(`/api/report/${rep.id}/verify`,{method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({finding_id:e.id,status})});
+ const d=await r.json(); if(!r.ok){alert(d.error||'Error');return}
+ e.verification_status=status; if(e.finding)e.finding.verification_status=status;
+ rep.summary=d.summary; show(rep); detail(i);
 }
 function dl(kind){
  const a=document.createElement('a');
@@ -198,15 +232,16 @@ function dl(kind){
  a.download=`bugscope-${rep.id}.${kind}`;a.click();
 }
 function copySum(){
- const s=rep.summary,t=`BugScope: ${rep.target}\nEndpoints ${s.total} (high ${s.high}, medium ${s.medium}, low ${s.low})\nTop:\n`+
- rep.endpoints.slice(0,10).map(e=>`${Math.round(e.top_probability*100)}% ${e.top_vuln} ${e.method} ${e.url}`).join('\n');
+ const s=rep.summary,t=`BugScope: ${rep.target}\nEndpoints ${s.total} · candidates ${s.predicted??0} · confirmed ${s.confirmed??0} · abstained ${s.abstained??0} · duplicate ${s.duplicate??0}\nCandidates (unverified):\n`+
+ rep.endpoints.filter(e=>(e.finding||{}).category==='potential_issue').slice(0,10)
+  .map(e=>`[${e.finding.evidence_quality}] ${e.finding.vuln_class} ${e.method} ${e.url} — ${e.finding.explanation}`).join('\n');
  navigator.clipboard.writeText(t);alert('Summary copy ho gayi ✓');
 }
 async function history(){
  const h=await (await fetch('/api/history')).json();
  $('hist').innerHTML=h.length?h.map(x=>`<p><a href="#" style="color:#8fd8ff"
   onclick="openRep('${x.id}');return false">${esc(x.target)}</a>
-  — ${esc(x.date)} · ${x.summary.total} endpoints · 🔴 ${x.summary.high}</p>`).join('')
+  — ${esc(x.date)} · ${x.summary.total} endpoints · 🎯 ${x.summary.predicted??x.summary.high??0} candidates</p>`).join('')
   :'Abhi koi scan nahi hua.';
 }
 async function openRep(id){show(await (await fetch('/api/report/'+id)).json());

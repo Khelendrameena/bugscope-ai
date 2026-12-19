@@ -37,6 +37,11 @@ from .heuristic import HeuristicScorer
 
 DEFAULT_MODEL_ID = "convaiinnovations/laya-multilingual"
 
+# If every class lands inside this band the model has not distinguished
+# anything (the "nearly identical scores" scan). Flat output is recorded
+# and ignored rather than blended into six fake-looking numbers.
+FLAT_SPREAD = 0.08
+
 QUESTIONS: dict = {
     "idor": {"type": "noul", "instructions":
         "The endpoint in `body` is likely to have an IDOR / broken "
@@ -101,7 +106,8 @@ def endpoint_text(ep: Endpoint) -> str:
         f"URL: {s['url']}",
         f"HTTP method: {s['method']}",
         f"Parameters: {', '.join(s['params']) if s['params'] else 'none'}",
-        f"Requires authentication: {'yes' if s['requires_auth'] else 'no/unknown'}",
+        "Requires authentication: " + ("unknown" if s['requires_auth'] is None
+                                       else "yes" if s['requires_auth'] else "no (observed)"),
         f"Discovered via: {s['source'] or 'unknown'}",
     ]
     if ep.content_type:
@@ -127,6 +133,7 @@ class LayaScorer(BaseScorer):
         self.error: str | None = None
         self.engine = "laya" if agent is not None else "not-loaded"
         self.fallback_count = 0
+        self.flat_count = 0
 
     def load(self) -> bool:
         """Load the model once. Returns False (heuristic fallback) on any failure."""
@@ -152,7 +159,9 @@ class LayaScorer(BaseScorer):
 
     def status(self) -> str:
         if self.engine == "laya":
-            extra = f", {self.fallback_count} endpoints fell back" if self.fallback_count else ""
+            extra = "".join([
+                f", {self.fallback_count} endpoints fell back" if self.fallback_count else "",
+                f", {self.flat_count} flat model outputs ignored" if self.flat_count else ""])
             return (f"Laya local ({self.model_id}, device={self.device}) "
                     f"blended {self.laya_weight:.0%}/{1-self.laya_weight:.0%} "
                     f"with heuristics{extra}")
@@ -179,23 +188,29 @@ class LayaScorer(BaseScorer):
         if not answers:
             self.fallback_count += 1
             return heur
-        scores = {}
-        any_laya = False
+        raw = {}
         for v in VULN_CLASSES:
             p = _noul_prob(answers.get(v))
-            if p is None:
-                scores[v] = heur.scores[v]
-            else:
-                any_laya = True
-                p = max(0.0, min(1.0, p))
-                scores[v] = round(self.laya_weight * p
-                                  + (1 - self.laya_weight) * heur.scores[v], 4)
-        if not any_laya:
+            if p is not None:
+                raw[v] = max(0.0, min(1.0, p))
+        if not raw:
             self.fallback_count += 1
             return heur
+        if len(raw) >= 3 and (max(raw.values()) - min(raw.values())) < FLAT_SPREAD:
+            # Uninformative, not "everything is equally likely": abstain
+            # from the model for this endpoint and say so in the report.
+            self.flat_count += 1
+            heur.model_scores, heur.model_flat = raw, True
+            return heur
+        scores = {}
+        for v in VULN_CLASSES:
+            scores[v] = (round(self.laya_weight * raw[v]
+                               + (1 - self.laya_weight) * heur.scores[v], 4)
+                         if v in raw else heur.scores[v])
         top = max(scores.items(), key=lambda x: x[1])
         return ScoredEndpoint(endpoint=ep, scores=scores,
-                              top_vuln=top[0], top_probability=top[1])
+                              top_vuln=top[0], top_probability=top[1],
+                              signals=heur.signals, model_scores=raw)
 
     async def score(self, endpoints: list[Endpoint]) -> list[ScoredEndpoint]:
         if not endpoints:

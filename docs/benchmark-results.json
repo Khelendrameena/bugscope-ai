@@ -1,0 +1,1381 @@
+{
+  "dataset": {
+    "total": 140,
+    "dev": 72,
+    "heldout": 68,
+    "heldout_positive": 27,
+    "heldout_negative": 41,
+    "kind": "synthetic labelled endpoint patterns, NOT confirmed bugs"
+  },
+  "heldout_systems": {
+    "legacy_heuristic@0.60(old high)": {
+      "threshold": 0.6,
+      "tp": 0,
+      "fp": 0,
+      "fn": 27,
+      "tn": 41,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 1.0,
+      "confusion_matrix": [
+        [
+          41,
+          0
+        ],
+        [
+          27,
+          0
+        ]
+      ],
+      "pr_curve": [
+        {
+          "threshold": 0.0,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.05,
+          "precision": 0.443,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.1,
+          "precision": 0.443,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.15,
+          "precision": 0.762,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.8,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.25,
+          "precision": 0.8,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.8,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.35,
+          "precision": 0.789,
+          "recall": 0.556
+        },
+        {
+          "threshold": 0.4,
+          "precision": 0.765,
+          "recall": 0.481
+        },
+        {
+          "threshold": 0.45,
+          "precision": 0.875,
+          "recall": 0.259
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.857,
+          "recall": 0.222
+        },
+        {
+          "threshold": 0.55,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.65,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.75,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.8,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.85,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.95,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 1.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      ],
+      "calibration": {
+        "brier": 0.2218,
+        "bins": [
+          {
+            "bin": "0.0-0.2",
+            "n": 48,
+            "mean_score": 0.092,
+            "positive_rate": 0.229
+          },
+          {
+            "bin": "0.2-0.4",
+            "n": 3,
+            "mean_score": 0.333,
+            "positive_rate": 1.0
+          },
+          {
+            "bin": "0.4-0.6",
+            "n": 17,
+            "mean_score": 0.459,
+            "positive_rate": 0.765
+          },
+          {
+            "bin": "0.6-0.8",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          }
+        ]
+      },
+      "per_class": {
+        "idor": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "tn": 61,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "confusion_matrix": [
+            [
+              61,
+              0
+            ],
+            [
+              7,
+              0
+            ]
+          ]
+        },
+        "xss": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "tn": 63,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "confusion_matrix": [
+            [
+              63,
+              0
+            ],
+            [
+              5,
+              0
+            ]
+          ]
+        },
+        "sqli": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 64,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        },
+        "auth_bypass": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 64,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        },
+        "ssrf": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 64,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        },
+        "info_disclosure": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 64,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "legacy_heuristic@0.35(old medium)": {
+      "threshold": 0.35,
+      "tp": 15,
+      "fp": 4,
+      "fn": 12,
+      "tn": 37,
+      "precision": 0.789,
+      "recall": 0.556,
+      "f1": 0.652,
+      "false_positive_rate": 0.098,
+      "false_negative_rate": 0.444,
+      "confusion_matrix": [
+        [
+          37,
+          4
+        ],
+        [
+          12,
+          15
+        ]
+      ],
+      "pr_curve": [
+        {
+          "threshold": 0.0,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.05,
+          "precision": 0.443,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.1,
+          "precision": 0.443,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.15,
+          "precision": 0.762,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.8,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.25,
+          "precision": 0.8,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.8,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.35,
+          "precision": 0.789,
+          "recall": 0.556
+        },
+        {
+          "threshold": 0.4,
+          "precision": 0.765,
+          "recall": 0.481
+        },
+        {
+          "threshold": 0.45,
+          "precision": 0.875,
+          "recall": 0.259
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.857,
+          "recall": 0.222
+        },
+        {
+          "threshold": 0.55,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.65,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.75,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.8,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.85,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.95,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 1.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      ],
+      "calibration": {
+        "brier": 0.2218,
+        "bins": [
+          {
+            "bin": "0.0-0.2",
+            "n": 48,
+            "mean_score": 0.092,
+            "positive_rate": 0.229
+          },
+          {
+            "bin": "0.2-0.4",
+            "n": 3,
+            "mean_score": 0.333,
+            "positive_rate": 1.0
+          },
+          {
+            "bin": "0.4-0.6",
+            "n": 17,
+            "mean_score": 0.459,
+            "positive_rate": 0.765
+          },
+          {
+            "bin": "0.6-0.8",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          },
+          {
+            "bin": "0.8-1.0",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          }
+        ]
+      },
+      "per_class": {
+        "idor": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 2,
+          "tn": 61,
+          "precision": 1.0,
+          "recall": 0.714,
+          "f1": 0.833,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.286,
+          "confusion_matrix": [
+            [
+              61,
+              0
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        "xss": {
+          "tp": 2,
+          "fp": 2,
+          "fn": 3,
+          "tn": 61,
+          "precision": 0.5,
+          "recall": 0.4,
+          "f1": 0.444,
+          "false_positive_rate": 0.032,
+          "false_negative_rate": 0.6,
+          "confusion_matrix": [
+            [
+              61,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        },
+        "sqli": {
+          "tp": 3,
+          "fp": 3,
+          "fn": 1,
+          "tn": 61,
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6,
+          "false_positive_rate": 0.047,
+          "false_negative_rate": 0.25,
+          "confusion_matrix": [
+            [
+              61,
+              3
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        },
+        "auth_bypass": {
+          "tp": 3,
+          "fp": 3,
+          "fn": 1,
+          "tn": 61,
+          "precision": 0.5,
+          "recall": 0.75,
+          "f1": 0.6,
+          "false_positive_rate": 0.047,
+          "false_negative_rate": 0.25,
+          "confusion_matrix": [
+            [
+              61,
+              3
+            ],
+            [
+              1,
+              3
+            ]
+          ]
+        },
+        "ssrf": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 3,
+          "tn": 64,
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.75,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        },
+        "info_disclosure": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "tn": 64,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "keyword_baseline@0.34": {
+      "threshold": 0.34,
+      "tp": 1,
+      "fp": 0,
+      "fn": 26,
+      "tn": 41,
+      "precision": 1.0,
+      "recall": 0.037,
+      "f1": 0.071,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.963,
+      "confusion_matrix": [
+        [
+          41,
+          0
+        ],
+        [
+          26,
+          1
+        ]
+      ],
+      "pr_curve": [
+        {
+          "threshold": 0.0,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.05,
+          "precision": 0.579,
+          "recall": 0.407
+        },
+        {
+          "threshold": 0.1,
+          "precision": 0.579,
+          "recall": 0.407
+        },
+        {
+          "threshold": 0.15,
+          "precision": 0.579,
+          "recall": 0.407
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.579,
+          "recall": 0.407
+        },
+        {
+          "threshold": 0.25,
+          "precision": 0.579,
+          "recall": 0.407
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.579,
+          "recall": 0.407
+        },
+        {
+          "threshold": 0.35,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.4,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.45,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.5,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.55,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.6,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.65,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.75,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.8,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.85,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.95,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 1.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      ],
+      "calibration": {
+        "brier": 0.3154,
+        "bins": [
+          {
+            "bin": "0.0-0.2",
+            "n": 49,
+            "mean_score": 0.0,
+            "positive_rate": 0.327
+          },
+          {
+            "bin": "0.2-0.4",
+            "n": 18,
+            "mean_score": 0.333,
+            "positive_rate": 0.556
+          },
+          {
+            "bin": "0.4-0.6",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          },
+          {
+            "bin": "0.6-0.8",
+            "n": 1,
+            "mean_score": 0.667,
+            "positive_rate": 1.0
+          },
+          {
+            "bin": "0.8-1.0",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          }
+        ]
+      }
+    },
+    "logistic_regression(dev-trained)@0.50": {
+      "threshold": 0.5,
+      "tp": 9,
+      "fp": 0,
+      "fn": 18,
+      "tn": 41,
+      "precision": 1.0,
+      "recall": 0.333,
+      "f1": 0.5,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.667,
+      "confusion_matrix": [
+        [
+          41,
+          0
+        ],
+        [
+          18,
+          9
+        ]
+      ],
+      "pr_curve": [
+        {
+          "threshold": 0.0,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.05,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.1,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.15,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.25,
+          "precision": 0.409,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.51,
+          "recall": 0.963
+        },
+        {
+          "threshold": 0.35,
+          "precision": 0.773,
+          "recall": 0.63
+        },
+        {
+          "threshold": 0.4,
+          "precision": 0.889,
+          "recall": 0.593
+        },
+        {
+          "threshold": 0.45,
+          "precision": 1.0,
+          "recall": 0.37
+        },
+        {
+          "threshold": 0.5,
+          "precision": 1.0,
+          "recall": 0.333
+        },
+        {
+          "threshold": 0.55,
+          "precision": 1.0,
+          "recall": 0.222
+        },
+        {
+          "threshold": 0.6,
+          "precision": 1.0,
+          "recall": 0.222
+        },
+        {
+          "threshold": 0.65,
+          "precision": 1.0,
+          "recall": 0.222
+        },
+        {
+          "threshold": 0.7,
+          "precision": 1.0,
+          "recall": 0.222
+        },
+        {
+          "threshold": 0.75,
+          "precision": 1.0,
+          "recall": 0.074
+        },
+        {
+          "threshold": 0.8,
+          "precision": 1.0,
+          "recall": 0.037
+        },
+        {
+          "threshold": 0.85,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.95,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 1.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      ],
+      "calibration": {
+        "brier": 0.1832,
+        "bins": [
+          {
+            "bin": "0.0-0.2",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          },
+          {
+            "bin": "0.2-0.4",
+            "n": 50,
+            "mean_score": 0.318,
+            "positive_rate": 0.22
+          },
+          {
+            "bin": "0.4-0.6",
+            "n": 12,
+            "mean_score": 0.446,
+            "positive_rate": 0.833
+          },
+          {
+            "bin": "0.6-0.8",
+            "n": 5,
+            "mean_score": 0.744,
+            "positive_rate": 1.0
+          },
+          {
+            "bin": "0.8-1.0",
+            "n": 1,
+            "mean_score": 0.804,
+            "positive_rate": 1.0
+          }
+        ]
+      }
+    },
+    "new_heuristic_raw@0.25": {
+      "threshold": 0.25,
+      "tp": 25,
+      "fp": 2,
+      "fn": 2,
+      "tn": 39,
+      "precision": 0.926,
+      "recall": 0.926,
+      "f1": 0.926,
+      "false_positive_rate": 0.049,
+      "false_negative_rate": 0.074,
+      "confusion_matrix": [
+        [
+          39,
+          2
+        ],
+        [
+          2,
+          25
+        ]
+      ],
+      "pr_curve": [
+        {
+          "threshold": 0.0,
+          "precision": 0.397,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.05,
+          "precision": 0.871,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.1,
+          "precision": 0.871,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.15,
+          "precision": 0.9,
+          "recall": 1.0
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.926,
+          "recall": 0.926
+        },
+        {
+          "threshold": 0.25,
+          "precision": 0.926,
+          "recall": 0.926
+        },
+        {
+          "threshold": 0.3,
+          "precision": 1.0,
+          "recall": 0.556
+        },
+        {
+          "threshold": 0.35,
+          "precision": 1.0,
+          "recall": 0.519
+        },
+        {
+          "threshold": 0.4,
+          "precision": 1.0,
+          "recall": 0.444
+        },
+        {
+          "threshold": 0.45,
+          "precision": 1.0,
+          "recall": 0.407
+        },
+        {
+          "threshold": 0.5,
+          "precision": 1.0,
+          "recall": 0.222
+        },
+        {
+          "threshold": 0.55,
+          "precision": 1.0,
+          "recall": 0.148
+        },
+        {
+          "threshold": 0.6,
+          "precision": 1.0,
+          "recall": 0.111
+        },
+        {
+          "threshold": 0.65,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.75,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.8,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.85,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 0.95,
+          "precision": 0.0,
+          "recall": 0.0
+        },
+        {
+          "threshold": 1.0,
+          "precision": 0.0,
+          "recall": 0.0
+        }
+      ],
+      "calibration": {
+        "brier": 0.1572,
+        "bins": [
+          {
+            "bin": "0.0-0.2",
+            "n": 41,
+            "mean_score": 0.034,
+            "positive_rate": 0.049
+          },
+          {
+            "bin": "0.2-0.4",
+            "n": 15,
+            "mean_score": 0.302,
+            "positive_rate": 0.867
+          },
+          {
+            "bin": "0.4-0.6",
+            "n": 9,
+            "mean_score": 0.487,
+            "positive_rate": 1.0
+          },
+          {
+            "bin": "0.6-0.8",
+            "n": 3,
+            "mean_score": 0.62,
+            "positive_rate": 1.0
+          },
+          {
+            "bin": "0.8-1.0",
+            "n": 0,
+            "mean_score": null,
+            "positive_rate": null
+          }
+        ]
+      },
+      "per_class": {
+        "idor": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "tn": 61,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              61,
+              0
+            ],
+            [
+              0,
+              7
+            ]
+          ]
+        },
+        "xss": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "tn": 63,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              63,
+              0
+            ],
+            [
+              0,
+              5
+            ]
+          ]
+        },
+        "sqli": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 0,
+          "tn": 62,
+          "precision": 0.667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "false_positive_rate": 0.031,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              62,
+              2
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        "auth_bypass": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 2,
+          "tn": 64,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.667,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.5,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        "ssrf": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 64,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        "info_disclosure": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 64,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        }
+      }
+    },
+    "new_pipeline_evidence_gated": {
+      "tp": 25,
+      "fp": 2,
+      "fn": 2,
+      "tn": 39,
+      "precision": 0.926,
+      "recall": 0.926,
+      "f1": 0.926,
+      "false_positive_rate": 0.049,
+      "false_negative_rate": 0.074,
+      "confusion_matrix": [
+        [
+          39,
+          2
+        ],
+        [
+          2,
+          25
+        ]
+      ],
+      "coverage_candidates": 27,
+      "abstained": 41,
+      "per_class": {
+        "idor": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "tn": 61,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              61,
+              0
+            ],
+            [
+              0,
+              7
+            ]
+          ]
+        },
+        "xss": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "tn": 63,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              63,
+              0
+            ],
+            [
+              0,
+              5
+            ]
+          ]
+        },
+        "sqli": {
+          "tp": 4,
+          "fp": 2,
+          "fn": 0,
+          "tn": 62,
+          "precision": 0.667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "false_positive_rate": 0.031,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              62,
+              2
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        "auth_bypass": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 3,
+          "tn": 64,
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.75,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        },
+        "ssrf": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 64,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        "info_disclosure": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 64,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "confusion_matrix": [
+            [
+              64,
+              0
+            ],
+            [
+              0,
+              4
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "catch_all_scenario": {
+    "paths": 28,
+    "identical_bytes": 9989,
+    "legacy_heuristic_high_risk": 6,
+    "legacy_reported_as_exposed_files": 28,
+    "new_candidates": 0,
+    "new_duplicates": 28,
+    "note": "User ke asli scan me Laya blend ke saath 33/33 high the; Laya VM par nahi hai, isliye legacy column sirf heuristic hai."
+  },
+  "unknown": [
+    "Real-world accuracy (labelled manual outcomes nahi hain)",
+    "Laya accuracy \u2014 --with-laya chalao apne PC par",
+    "Calibrated confidence (isliye reports me confidence=null)"
+  ]
+}

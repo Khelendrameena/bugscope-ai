@@ -1,0 +1,140 @@
+{"url": "https://app.example.com/api/users/123", "method": "GET", "params": ["id"], "source": "js", "labels": ["idor"], "split": "dev", "note": "numeric user id"}
+{"url": "https://app.example.com/api/orders/8841", "method": "GET", "params": [], "source": "js", "labels": ["idor"], "split": "dev", "note": "order id"}
+{"url": "https://app.example.com/account?user_id=55", "method": "GET", "params": [], "source": "crawl", "labels": ["idor"], "split": "dev", "note": "user_id"}
+{"url": "https://app.example.com/api/invoices/12/download", "method": "GET", "params": [], "source": "js", "labels": ["idor"], "split": "dev", "note": "invoice"}
+{"url": "https://app.example.com/api/documents/991", "method": "DELETE", "params": [], "source": "js", "labels": ["idor"], "split": "dev", "note": "delete doc"}
+{"url": "https://app.example.com/profile?account_id=7", "method": "GET", "params": [], "source": "crawl", "labels": ["idor"], "split": "dev", "note": "account"}
+{"url": "https://app.example.com/search?q=shoes", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "dev", "note": "search q"}
+{"url": "https://app.example.com/results?keyword=x", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "dev", "note": "keyword"}
+{"url": "https://app.example.com/find?term=a", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "dev", "note": "term"}
+{"url": "https://app.example.com/api/comments", "method": "POST", "params": ["comment"], "source": "form", "labels": ["xss"], "split": "dev", "note": "stored comment"}
+{"url": "https://app.example.com/feedback", "method": "POST", "params": ["message"], "source": "form", "labels": ["xss"], "split": "dev", "note": "feedback"}
+{"url": "https://app.example.com/greet?name=Ram", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "dev", "note": "reflected name"}
+{"url": "https://app.example.com/api/products?filter=price&sort=asc", "method": "GET", "params": [], "source": "js", "labels": ["sqli"], "split": "dev", "note": "filter sort"}
+{"url": "https://app.example.com/report?category=sales&order_by=date", "method": "GET", "params": [], "source": "crawl", "labels": ["sqli"], "split": "dev", "note": "report"}
+{"url": "https://app.example.com/api/items?where=active", "method": "GET", "params": [], "source": "js", "labels": ["sqli"], "split": "dev", "note": "where"}
+{"url": "https://app.example.com/export?type=csv&column=name", "method": "GET", "params": [], "source": "crawl", "labels": ["sqli"], "split": "dev", "note": "export column"}
+{"url": "https://app.example.com/list?group_by=city", "method": "GET", "params": [], "source": "crawl", "labels": ["sqli"], "split": "dev", "note": "group by"}
+{"url": "https://app.example.com/admin/users", "method": "GET", "params": [], "source": "js", "labels": ["auth_bypass"], "split": "dev", "note": "admin"}
+{"url": "https://app.example.com/internal/metrics-panel", "method": "GET", "params": [], "source": "robots", "labels": ["auth_bypass", "info_disclosure"], "split": "dev", "note": "internal"}
+{"url": "https://app.example.com/api/users/9/role", "method": "PUT", "params": ["role"], "source": "js", "labels": ["auth_bypass", "idor"], "split": "dev", "note": "role change"}
+{"url": "https://app.example.com/password/reset", "method": "POST", "params": ["email"], "source": "form", "labels": ["auth_bypass"], "split": "dev", "note": "reset"}
+{"url": "https://app.example.com/api/invite", "method": "POST", "params": ["email", "role"], "source": "js", "labels": ["auth_bypass"], "split": "dev", "note": "invite role"}
+{"url": "https://app.example.com/api/fetch?url=https://x", "method": "GET", "params": [], "source": "js", "labels": ["ssrf"], "split": "dev", "note": "fetch url"}
+{"url": "https://app.example.com/webhook/test", "method": "POST", "params": ["callback"], "source": "js", "labels": ["ssrf"], "split": "dev", "note": "webhook"}
+{"url": "https://app.example.com/api/import?feed=https://x", "method": "POST", "params": [], "source": "js", "labels": ["ssrf"], "split": "dev", "note": "import feed"}
+{"url": "https://app.example.com/preview?image_url=x", "method": "GET", "params": [], "source": "crawl", "labels": ["ssrf"], "split": "dev", "note": "image preview"}
+{"url": "https://app.example.com/actuator/env", "method": "GET", "params": [], "source": "crawl", "labels": ["info_disclosure"], "split": "dev", "note": "actuator"}
+{"url": "https://app.example.com/swagger-ui", "method": "GET", "params": [], "source": "crawl", "labels": ["info_disclosure"], "split": "dev", "note": "swagger"}
+{"url": "https://app.example.com/debug/vars", "method": "GET", "params": [], "source": "robots", "labels": ["info_disclosure"], "split": "dev", "note": "debug"}
+{"url": "https://app.example.com/graphiql", "method": "GET", "params": [], "source": "crawl", "labels": ["info_disclosure"], "split": "dev", "note": "graphiql"}
+{"url": "https://shop.example.org/v2/customers/4471/addresses", "method": "GET", "params": [], "source": "js", "labels": ["idor"], "split": "heldout", "note": "customer"}
+{"url": "https://shop.example.org/v2/tickets/88", "method": "PATCH", "params": ["status"], "source": "js", "labels": ["idor"], "split": "heldout", "note": "ticket patch"}
+{"url": "https://shop.example.org/download?file_id=1234", "method": "GET", "params": [], "source": "crawl", "labels": ["idor"], "split": "heldout", "note": "file_id"}
+{"url": "https://shop.example.org/v2/wallets/31/transactions", "method": "GET", "params": [], "source": "js", "labels": ["idor"], "split": "heldout", "note": "wallet"}
+{"url": "https://shop.example.org/booking?order_id=9911", "method": "GET", "params": [], "source": "crawl", "labels": ["idor"], "split": "heldout", "note": "order_id"}
+{"url": "https://shop.example.org/v2/patients/204", "method": "GET", "params": [], "source": "js", "labels": ["idor"], "split": "heldout", "note": "patient"}
+{"url": "https://shop.example.org/catalog/search?query=phone", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "heldout", "note": "query"}
+{"url": "https://shop.example.org/error?msg=failed", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "heldout", "note": "error msg"}
+{"url": "https://shop.example.org/v2/reviews", "method": "POST", "params": ["text", "title"], "source": "form", "labels": ["xss"], "split": "heldout", "note": "review text"}
+{"url": "https://shop.example.org/welcome?name=Guest", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "heldout", "note": "name"}
+{"url": "https://shop.example.org/lookup?search=abc", "method": "GET", "params": [], "source": "crawl", "labels": ["xss"], "split": "heldout", "note": "lookup"}
+{"url": "https://shop.example.org/v2/sales?criteria=region&sort=total", "method": "GET", "params": [], "source": "js", "labels": ["sqli"], "split": "heldout", "note": "criteria"}
+{"url": "https://shop.example.org/reports/export?field=email&type=users", "method": "GET", "params": [], "source": "crawl", "labels": ["sqli"], "split": "heldout", "note": "field"}
+{"url": "https://shop.example.org/v2/inventory?cat=shoes&orderby=price", "method": "GET", "params": [], "source": "js", "labels": ["sqli"], "split": "heldout", "note": "cat orderby"}
+{"url": "https://shop.example.org/query?where=price>10", "method": "GET", "params": [], "source": "js", "labels": ["sqli"], "split": "heldout", "note": "where"}
+{"url": "https://shop.example.org/backoffice/settings", "method": "GET", "params": [], "source": "js", "labels": ["auth_bypass"], "split": "heldout", "note": "backoffice"}
+{"url": "https://shop.example.org/api/otp/verify", "method": "POST", "params": ["otp"], "source": "form", "labels": ["auth_bypass"], "split": "heldout", "note": "otp"}
+{"url": "https://shop.example.org/v2/members/5", "method": "PUT", "params": ["is_admin"], "source": "js", "labels": ["auth_bypass", "idor"], "split": "heldout", "note": "is_admin"}
+{"url": "https://shop.example.org/forgot-password", "method": "POST", "params": ["email"], "source": "form", "labels": ["auth_bypass"], "split": "heldout", "note": "forgot"}
+{"url": "https://shop.example.org/v2/proxy?target=https://x", "method": "GET", "params": [], "source": "js", "labels": ["ssrf"], "split": "heldout", "note": "proxy target"}
+{"url": "https://shop.example.org/unfurl?url=x", "method": "GET", "params": [], "source": "js", "labels": ["ssrf"], "split": "heldout", "note": "unfurl"}
+{"url": "https://shop.example.org/v2/hooks", "method": "POST", "params": ["webhook"], "source": "js", "labels": ["ssrf"], "split": "heldout", "note": "webhook param"}
+{"url": "https://shop.example.org/remote/load-url?u=x", "method": "GET", "params": [], "source": "js", "labels": ["ssrf"], "split": "heldout", "note": "remote u"}
+{"url": "https://shop.example.org/openapi-docs", "method": "GET", "params": [], "source": "crawl", "labels": ["info_disclosure"], "split": "heldout", "note": "openapi"}
+{"url": "https://shop.example.org/metrics", "method": "GET", "params": [], "source": "crawl", "labels": ["info_disclosure"], "split": "heldout", "note": "metrics"}
+{"url": "https://shop.example.org/console", "method": "GET", "params": [], "source": "crawl", "labels": ["info_disclosure"], "split": "heldout", "note": "console"}
+{"url": "https://shop.example.org/trace/requests", "method": "GET", "params": [], "source": "robots", "labels": ["info_disclosure"], "split": "heldout", "note": "trace"}
+{"url": "https://app.example.com/", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/about", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/pricing", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/blog/hello-world", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/docs/getting-started", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/faq", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/contact", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/privacy", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/terms", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/careers", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/features", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/health", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/healthz", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/ping", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/version", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/assets/app.css", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/static/main.js", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/images/logo.png", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/favicon.ico", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/fonts/inter.woff2", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/products", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/categories", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/users/me", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/profile/me", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/session/current", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/login", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/signup", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/logout", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/countries", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/languages", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/sitemap.xml", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/robots.txt", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/news/2026/launch", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/help/shipping", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/legal/cookies", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/api/announcements", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://app.example.com/landing/summer", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "benign"}
+{"url": "https://shop.example.org/", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/about-us", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/blog/2026/update", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/docs/api-intro", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/help/returns", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/faq/payments", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/health", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/status", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/api/version", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/assets/vendor.js", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/static/hero.webp", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/img/banner.svg", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/products", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/brands", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/users/me", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/account/self", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/currencies", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/signin", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/register", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/press/release", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/careers/engineering", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/pricing/teams", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/features/analytics", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/stores", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/offers", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/terms/india", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/privacy/cookies", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/landing/festival", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/news/press", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/admin/login", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/api/docs/public", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/search-help", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/order-tracking", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/cart", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://shop.example.org/v2/wishlist", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "benign/tricky"}
+{"url": "https://app.example.com/api/products?page=2", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "pagination/locale only"}
+{"url": "https://app.example.com/blog?page=3", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "pagination/locale only"}
+{"url": "https://app.example.com/api/news?limit=10", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "pagination/locale only"}
+{"url": "https://app.example.com/docs?lang=en", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "pagination/locale only"}
+{"url": "https://app.example.com/api/products?currency=INR", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "dev", "note": "pagination/locale only"}
+{"url": "https://shop.example.org/v2/products?page=4", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "pagination/locale only"}
+{"url": "https://shop.example.org/blog?page=2", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "pagination/locale only"}
+{"url": "https://shop.example.org/v2/offers?limit=20", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "pagination/locale only"}
+{"url": "https://shop.example.org/help?lang=hi", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "pagination/locale only"}
+{"url": "https://shop.example.org/v2/stores?city=Jaipur", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "pagination/locale only"}
+{"url": "https://shop.example.org/v2/products?sort=popular", "method": "GET", "params": [], "source": "crawl", "labels": [], "split": "heldout", "note": "pagination/locale only"}

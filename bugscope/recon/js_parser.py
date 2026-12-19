@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup
 
 from ..http_policy import RequestPolicy
 from ..models import Endpoint
+from ..scope import ScopeConfig
 
 # Patterns that often indicate API endpoints in JS
 ENDPOINT_PATTERNS = [
@@ -24,10 +25,13 @@ INTERESTING_PARAMS = re.compile(
 
 
 class JSParser:
-    def __init__(self, base_url: str, policy: RequestPolicy = None):
+    def __init__(self, base_url: str, policy: RequestPolicy = None,
+                 scope: ScopeConfig = None):
         self.base_url = base_url.rstrip("/")
         self.domain = urlparse(base_url).netloc
         self.policy = policy or RequestPolicy()
+        self.scope = scope or ScopeConfig.parse("", base_url)
+        self.references: list[dict] = []   # external scripts/APIs: inventory
 
     async def extract(self, page_urls: list[str]) -> list[Endpoint]:
         endpoints = []
@@ -44,8 +48,12 @@ class JSParser:
                 soup = BeautifulSoup(resp.text, "html.parser")
                 for script in soup.find_all("script", src=True):
                     full = urljoin(page_url, script["src"])
-                    if urlparse(full).netloc == self.domain:
+                    if self.scope.matches(full):
                         js_urls.add(full)
+                    elif urlparse(full).scheme in ("http", "https"):
+                        self.references.append({"url": full, "kind": "script",
+                                                "found_on": page_url,
+                                                "scope_status": "third_party"})
             # Parse each JS file
             for js_url in list(js_urls)[:30]:
                 try:
@@ -55,6 +63,12 @@ class JSParser:
                 if resp.status_code != 200:
                     continue
                 text = resp.text
+                for m in re.finditer(r"https?://[A-Za-z0-9.-]+(?::\d+)?[^\s\"\'`)<]*", text):
+                    u = m.group(0)
+                    if not self.scope.matches(u):
+                        self.references.append({"url": u[:300], "kind": "js_reference",
+                                                "found_on": js_url,
+                                                "scope_status": "third_party"})
                 for pattern in ENDPOINT_PATTERNS:
                     for m in pattern.finditer(text):
                         path = m.group(1)

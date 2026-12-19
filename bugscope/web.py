@@ -21,6 +21,9 @@ from .recon.crawler import Crawler
 from .recon.extractor import Extractor
 from .recon.js_parser import JSParser
 from .scoring.heuristic import HeuristicScorer
+from .assessment import counters
+from .pipeline import recon, report_parts, score_endpoints
+from .scope import ScopeConfig
 
 HISTORY_DIR = Path(os.environ.get(
     "BUGSCOPE_HISTORY", Path.home() / ".bugscope" / "scans"))
@@ -29,30 +32,18 @@ ALLOWED_RATES = (0.5, 1.0, 2.0, 5.0, 10.0)
 LOCK = threading.Lock()
 
 
-def _result_dict(r):
-    return {"url": r.url, "method": r.endpoint.method,
-            "source": r.endpoint.source, "params": r.endpoint.params,
-            "requires_auth": r.endpoint.requires_auth,
-            "content_type": r.endpoint.content_type,
-            "js_context": (r.endpoint.js_context or "")[:500],
-            "top_vuln": r.top_vuln,
-            "top_probability": round(r.top_probability, 3),
-            "scores": {k: round(v, 3) for k, v in r.scores.items()}}
-
-
-def _summary(eps):
-    hi = sum(1 for e in eps if e["top_probability"] >= 0.6)
-    med = sum(1 for e in eps if 0.35 <= e["top_probability"] < 0.6)
-    return {"total": len(eps), "high": hi, "medium": med,
-            "low": len(eps) - hi - med}
+def _summary(eps, refs=None):
+    return counters([e.get("finding", e) for e in eps], refs)
 
 
 class Job:
-    def __init__(self, target, scorer, max_pages, subdomains, policy=None):
+    def __init__(self, target, scorer, max_pages, subdomains, policy=None, scope_spec="", check_files=False):
         self.id = uuid.uuid4().hex[:12]
         self.target, self.scorer = target, scorer
         self.max_pages, self.subdomains = max_pages, subdomains
         self.policy = policy or RequestPolicy()
+        self.scope = ScopeConfig.parse(scope_spec, target, subdomains=bool(subdomains))
+        self.check_files = bool(check_files)
         self.status = "running"      # running/done/error/cancelled
         self.stage, self.percent = "Starting", 2
         self.log, self.start = [], time.time()
@@ -81,30 +72,24 @@ class Job:
     async def _pipeline(self):
         t = self.target
         if self.subdomains:
-            self.say(f"Full-scope ({self.policy.describe()}): subdomains "
-                     "dhundh raha hu (time lagega)…",
+            self.say(f"Full-scope ({self.policy.describe()}; scope {self.scope.describe()}): "
+                     "subdomains dhundh raha hu (time lagega)…",
                      "Subdomains + recon", 10)
             from .cli import run_full_scope
-            results, secrets = await run_full_scope(t, self.scorer, self.max_pages,
-                                                    self.policy)
+            results, secrets, refs = await run_full_scope(
+                t, self.scorer, self.max_pages, self.policy, self.scope)
             self.say(f"Full scope done: {len(results)} endpoints", "Scoring", 90)
-            return results, "full-scope (" + self.scorer + ")", secrets
-        self.say(f"Recon shuru: {t} ({self.policy.describe()})", "Crawling pages", 8)
-        crawled = await Crawler(t, max_pages=self.max_pages, policy=self.policy).crawl()
+            return results, "full-scope (" + self.scorer + ")", secrets, refs, ""
+        self.say(f"Recon shuru: {t} ({self.policy.describe()}; scope {self.scope.describe()})",
+                 "Catch-all probe", 5)
+        eps, refs, baseline = await recon(
+            t, self.policy, scope=self.scope, max_pages=self.max_pages,
+            say=lambda m, stage=None, pct=None: self.say(m, stage, pct),
+            include_files=self.check_files)
         self.check()
-        self.say(f"Crawled {len(crawled)} pages/forms", "robots.txt / sitemap", 38)
-        extra = await Extractor(t, policy=self.policy).extract()
-        self.check()
-        self.say(f"robots/sitemap: {len(extra)} endpoints", "JS files parsing", 52)
-        js_eps = await JSParser(t, policy=self.policy).extract([e.url for e in crawled])
-        self.check()
-        self.say(f"JS files: {len(js_eps)} API endpoints", "Dedupe", 64)
-        seen, unique = set(), []
-        for ep in crawled + extra + js_eps:
-            if (ep.url, ep.method) not in seen:
-                seen.add((ep.url, ep.method)); unique.append(ep)
-        self.say(f"Total unique endpoints: {len(unique)}", "Scoring", 70)
-        if not unique:
+        self.say(f"Total endpoints: {len(eps)} · third-party references: {len(refs)}",
+                 "Scoring", 70)
+        if not eps:
             raise RuntimeError("Koi endpoint nahi mila — target reachable hai? "
                                "URL check karo (https:// ke saath).")
         if self.scorer == "laya":
@@ -112,22 +97,13 @@ class Job:
             scorer = LayaScorer(verbose=False)
             self.say("Laya model load ho raha hai (pehli baar download hoga)…",
                      "Laya scoring", 73)
-            # score in chunks so progress is visible
-            results = []
-            for i in range(0, len(unique), 10):
-                self.check()
-                results += await scorer.score(unique[i:i+10])
-                done = min(i+10, len(unique))
-                self.say(f"Scored {done}/{len(unique)} endpoints",
-                         "Laya scoring", 73 + int(24*done/len(unique)))
-            results.sort(key=lambda r: r.top_probability, reverse=True)
-            engine = scorer.status()
-            self.say(f"Scorer: {engine}")
         else:
-            results = await HeuristicScorer().score(unique)
-            engine = "heuristic (rules only)"
-            self.say(f"Scored {len(unique)} endpoints", "Scoring", 97)
-        return results, engine, []
+            scorer = HeuristicScorer()
+        results = await score_endpoints(
+            scorer, eps, say=lambda m, stage=None, pct=None: self.say(m, stage, pct))
+        engine = scorer.status() if hasattr(scorer, "status") else "heuristic (rules only)"
+        self.say(f"Scorer: {engine}")
+        return results, engine, [], refs, baseline.describe()
 
     def run(self):
         async def main():
@@ -135,8 +111,8 @@ class Job:
             return await self._pipeline()
         try:
             self._loop = asyncio.new_event_loop()
-            results, engine, secrets = self._loop.run_until_complete(main())
-            eps = [_result_dict(r) for r in results]
+            results, engine, secrets, refs, baseline = self._loop.run_until_complete(main())
+            eps, summary = report_parts(results, refs)
             self.report = {
                 "id": self.id, "target": self.target,
                 "date": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -146,10 +122,13 @@ class Job:
                 # Names only: a header value may be sensitive.
                 "request_headers": self.policy.header_names,
                 "duration_s": round(time.time()-self.start, 1),
-                "summary": _summary(eps), "endpoints": eps,
+                "summary": summary, "endpoints": eps,
+                "third_party_references": refs, "catch_all": baseline,
+                "scope": self.scope.describe(),
                 "secrets": secrets, "log": self.log,
-                "note": "Scores are ranking candidates, not proof. "
-                        "Confirm top ones manually, in-scope targets only."}
+                "note": "Candidates with evidence, not confirmed bugs. "
+                        "Confidence null hai jab tak calibration measure na ho; "
+                        "severity evidence se aati hai, score se kabhi nahi."}
             HISTORY_DIR.mkdir(parents=True, exist_ok=True)
             (HISTORY_DIR / f"{self.id}.json").write_text(
                 json.dumps(self.report, indent=2))
@@ -164,21 +143,30 @@ class Job:
 
 
 def report_html(rep):
-    rows = "".join(
-        f"<tr><td>{e['top_probability']:.0%}</td><td>{html_mod.escape(e['top_vuln'])}</td>"
-        f"<td>{e['method']}</td><td>{html_mod.escape(e['url'])}</td>"
-        f"<td>{html_mod.escape(e.get('source',''))}</td>"
-        f"<td>{' '.join(f'{k}:{v:.0%}' for k,v in e['scores'].items())}</td></tr>"
-        for e in rep["endpoints"])
+    def row(e):
+        f = e.get("finding", {})
+        return (f"<tr><td>{html_mod.escape(str(f.get('category','')))}</td>"
+                f"<td>{html_mod.escape(str(f.get('vuln_class') or '—'))}</td>"
+                f"<td>{html_mod.escape(str(f.get('evidence_quality','')))}</td>"
+                f"<td>{html_mod.escape(str(f.get('severity','unknown')))}</td>"
+                f"<td>{html_mod.escape(str(f.get('verification_status','unverified')))}</td>"
+                f"<td>{e['method']}</td><td>{html_mod.escape(e['url'])}</td>"
+                f"<td>{html_mod.escape(str(f.get('explanation','')))}</td></tr>")
     s = rep["summary"]
+    refs = "".join(f"<li>{html_mod.escape(r['url'])} ({html_mod.escape(r.get('kind',''))})</li>"
+                   for r in rep.get("third_party_references", []))
     return (f"<!doctype html><meta charset=utf-8><title>BugScope report</title>"
             f"<body style='font-family:system-ui;background:#0b1020;color:#e6e9f5;padding:24px'>"
             f"<h1>🎯 BugScope AI Report</h1><p><b>Target:</b> {html_mod.escape(rep['target'])}<br>"
             f"<b>Date:</b> {rep['date']} · <b>Engine:</b> {html_mod.escape(str(rep['engine']))}<br>"
-            f"<b>Endpoints:</b> {s['total']} (high {s['high']}, medium {s['medium']}, low {s['low']})</p>"
+            f"<b>Endpoints:</b> {s.get('total',0)} · candidates {s.get('predicted',0)} · "
+            f"confirmed {s.get('confirmed',0)} · abstained {s.get('abstained',0)} · "
+            f"duplicate/catch-all {s.get('duplicate',0)} · rejected {s.get('rejected',0)}</p>"
             f"<p>{html_mod.escape(rep['note'])}</p><table border=1 cellspacing=0 cellpadding=6>"
-            f"<tr><th>Score</th><th>Top vuln</th><th>Method</th><th>URL</th><th>Source</th><th>All scores</th></tr>"
-            f"{rows}</table></body>")
+            f"<tr><th>Category</th><th>Class</th><th>Evidence</th><th>Severity</th>"
+            f"<th>Verification</th><th>Method</th><th>URL</th><th>Why</th></tr>"
+            f"{''.join(row(e) for e in rep['endpoints'])}</table>"
+            f"<h2>Third-party references (inventory, bugs nahi)</h2><ul>{refs or '<li>koi nahi</li>'}</ul></body>")
 
 
 def _history():
@@ -270,12 +258,35 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": str(e)}, 400)
             job = Job(target, "laya" if data.get("scorer") == "laya" else "heuristic",
                       max(5, min(500, int(data.get("max_pages") or 50))),
-                      bool(data.get("subdomains")), policy)
+                      bool(data.get("subdomains")), policy,
+                      scope_spec=str(data.get("scope") or ""), check_files=bool(data.get("check_files")))
             with LOCK:
                 JOBS[job.id] = job
             threading.Thread(target=job.run, daemon=True).start()
             return self._json({"id": job.id})
         parts = p.strip("/").split("/")
+        if len(parts) == 4 and parts[:2] == ["api", "report"] and parts[3] == "verify":
+            # Manual verification is the ONLY way anything becomes confirmed.
+            rid, fid = parts[2], str(data.get("finding_id") or "")
+            status = data.get("status")
+            if status not in ("confirmed", "rejected", "unverified"):
+                return self._json({"error": "status: confirmed/rejected/unverified"}, 400)
+            f = HISTORY_DIR / f"{rid}.json"
+            rep = (JOBS[rid].report if rid in JOBS and JOBS[rid].report
+                   else json.loads(f.read_text()) if f.exists() else None)
+            if not rep:
+                return self._json({"error": "report not found"}, 404)
+            hit = [e for e in rep["endpoints"] if e.get("id") == fid]
+            if not hit:
+                return self._json({"error": "finding not found"}, 404)
+            for e in hit:
+                e["verification_status"] = status
+                e.get("finding", {})["verification_status"] = status
+            rep["summary"] = _summary(rep["endpoints"],
+                                      rep.get("third_party_references"))
+            HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+            f.write_text(json.dumps(rep, indent=2))
+            return self._json({"ok": True, "summary": rep["summary"]})
         if len(parts) == 4 and parts[:2] == ["api", "jobs"] and parts[3] == "cancel":
             j = JOBS.get(parts[2])
             if j:

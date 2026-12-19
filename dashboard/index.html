@@ -14,16 +14,22 @@ main{max-width:1000px;margin:20px auto;padding:0 16px}
 <header><h1>🎯 BugScope AI — Scan Report</h1></header>
 <main id="app"><p>Loading...</p></main>
 <script>
-fetch("report.json").then(r=>r.json()).then(data=>{
+fetch("report.json").then(r=>r.json()).then(raw=>{
+  const data=Array.isArray(raw)?raw:(raw.endpoints||[]);
   const app=document.getElementById("app");
-  app.innerHTML=`<p class="meta">${data.length} endpoints scored. Hunt top-down.</p>`+
+  const c=raw.summary||{};
+  app.innerHTML=`<p class="meta">${data.length} endpoints · candidates ${c.predicted??"?"} · confirmed ${c.confirmed??0} · abstained ${c.abstained??"?"} · duplicate/catch-all ${c.duplicate??"?"}. Candidates hain, confirmed bugs nahi.</p>`+
   data.map(e=>{
-    const p=e.top_probability, cls=p>=0.6?"high":p>=0.35?"med":"low";
+    const p=e.top_probability, cls="med", f=e.finding||{};
     const bars=Object.entries(e.scores).map(([k,v])=>
       `<div class="meta">${k}: ${(v*100).toFixed(0)}%</div><div class="bar"><div class="fill" style="width:${v*100}%"></div></div>`).join("");
-    return `<div class="card"><span class="prob ${cls}">${(p*100).toFixed(0)}%</span>
-      <span class="tag">${e.top_vuln}</span><span class="tag">${e.method}</span><span class="tag">${e.source}</span>
-      <div style="margin:6px 0;word-break:break-all">${e.url}</div>${bars}</div>`;
+    return `<div class="card"><span class="tag">${f.category||"purani report"}</span>
+      <span class="tag">${f.vuln_class||e.top_vuln}</span><span class="tag">evidence: ${f.evidence_quality||"?"}</span>
+      <span class="tag">severity: ${f.severity||"unknown"}</span><span class="tag">${f.verification_status||"unverified"}</span>
+      <span class="tag">${e.method}</span>
+      <div style="margin:6px 0;word-break:break-all">${e.url}</div>
+      <div class="meta">${f.explanation||""}</div>
+      <div class="meta">Ranking scores (probability nahi):</div>${bars}</div>`;
   }).join("");
 });
 </script></body></html>
