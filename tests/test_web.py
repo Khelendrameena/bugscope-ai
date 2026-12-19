@@ -47,6 +47,25 @@ def test_end_to_end_local_scan(servers):
     assert json.loads(req(f"{base}/api/report/{jid}")[1])["target"]==target
     assert "BugScope AI Report" in req(f"{base}/api/report/{jid}/html")[1]
 
+def test_program_presets_in_page(servers):
+    base,_=servers
+    _,html=req(base+"/")
+    assert "Program preset" in html
+    for label in ["Juice Shop","Shutterfly VDP","Files.com","GitHub","FanDuel","Visa"]:
+        assert label in html
+    for header in ["X-BugBounty","X-HackerOne","X-Hackerone"]:
+        assert header in html
+    assert "preset permission nahi hai" in html
+    # Preset sirf rate + header naam set karta hai: PRESETS block me koi URL
+    # ya field-access nahi, aur target kabhi auto-fill nahi hota.
+    block=html.split("const PRESETS=")[1].split("};")[0]
+    assert "http" not in block and "$(" not in block
+    assert "$('target').value=" not in html
+    assert "juice:{rate:5" in block and "visa:{rate:1" in block
+    assert block.count("rate:2")==4  # Shutterfly, Files.com, GitHub, FanDuel
+    # Scope checkbox gate waise hi mandatory hai.
+    assert 'id="auth"' in html
+
 def test_cancel_unknown(servers):
     base,_=servers
     with pytest.raises(urllib.error.HTTPError):

@@ -30,6 +30,17 @@ tr.ep{cursor:pointer}tr.ep:hover{background:#182040}.url{word-break:break-all;co
 <p class="sub">Site daalo → Scan dabao → Laya har endpoint ko score karega ki bug kahan milne ki sabse zyada chance hai. Score ranking hai, proof nahi — top wale haath se confirm karo.</p>
 
 <div class="card">
+<label>Program preset (sirf rate + header naam set hoga — target aur value khud bharna hai)</label>
+<select id="preset" onchange="applyPreset()">
+<option value="">— Koi preset nahi (manual settings) —</option>
+<option value="juice">🧃 Juice Shop / local practice — 5 req/sec, header nahi</option>
+<option value="shutterfly">📸 Shutterfly VDP — 2 req/sec, X-BugBounty header</option>
+<option value="files">📁 Files.com — 2 req/sec, header nahi</option>
+<option value="github">🐙 GitHub — 2 req/sec, header nahi</option>
+<option value="fanduel">🏈 FanDuel — 2 req/sec, X-HackerOne header zaroori</option>
+<option value="visa">💳 Visa — 1 req/sec, X-Hackerone header + daily check-in</option>
+</select>
+<p class="muted" id="presetnote"></p>
 <label>Target URL</label>
 <input type="text" id="target" placeholder="https://target.com">
 <div class="row">
@@ -50,7 +61,7 @@ tr.ep{cursor:pointer}tr.ep:hover{background:#182040}.url{word-break:break-all;co
 <div><label>HackerOne username (X-HackerOne header jayega)</label>
 <input type="text" id="h1" placeholder="jaise khelendra1010"></div>
 <div><label>Custom header (optional)</label>
-<input type="text" id="hname" placeholder="Header naam, jaise X-Bug-Bounty"></div>
+<input type="text" id="hname" placeholder="Header naam, jaise X-BugBounty"></div>
 </div>
 <div class="row"><div><label>Custom header value</label>
 <input type="text" id="hvalue" placeholder="Value"></div></div>
@@ -94,6 +105,29 @@ headers jayenge. Header ki value report me save nahi hoti.</p>
 <script>
 let job=null,timer=null,rep=null;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Program presets (policy-verified 19 Dec 2026): sirf rate + header NAAM set hota hai.
+// Target URL aur header value/username kabhi auto-fill nahi hote — user khud bharta hai,
+// scope checkbox waise hi mandatory hai, aur server validation bhi waise hi hai.
+const PRESETS={
+ juice:{rate:5,header:'',note:'Sirf apna local Juice Shop / practice target — bahari site par ye rate mat use karo.'},
+ shutterfly:{rate:2,header:'X-BugBounty',note:'Policy limits: pages ≤30, API ≤15, auth ≤5 req/sec — preset conservative 2 rakhta hai. Header value me apna username bharo.'},
+ files:{rate:2,header:'',note:'Sirf app/www aur apna trial subdomain — customer subdomain kabhi scan mat karo.'},
+ github:{rate:2,header:'',note:'Sirf apne repos/accounts ke aas-paas light recon.'},
+ fanduel:{rate:2,header:'X-HackerOne',note:'X-HackerOne header zaroori hai — value me apna HackerOne username bharo.'},
+ visa:{rate:1,header:'X-Hackerone',note:'Pehle daily check-in apni unique URL se, warna bounty ineligible. Header value me apna username bharo.'}};
+const PRESET_WARN='⚠️ Scope/policy scan wale din phir check karo — preset permission nahi hai.';
+function applyPreset(){
+ const p=PRESETS[$('preset').value];
+ if(!p){$('presetnote').textContent='';return}
+ $('rate').value=String(p.rate);
+ $('h1').value='';$('hname').value=p.header;$('hvalue').value='';
+ $('presetnote').textContent=p.note+' '+PRESET_WARN;
+ if(p.header)$('hvalue').focus();
+}
+// Rate/header haath se badla to preset label hata do — settings ab manual hain.
+for(const id of ['rate','h1','hname'])for(const ev of ['input','change'])
+ $(id).addEventListener(ev,()=>{if($('preset').value){$('preset').value='';
+  $('presetnote').textContent='Manual settings — program ki limit khud verify karo. '+PRESET_WARN;}});
 async function start(){
  $('err').textContent='';
  const r=await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},

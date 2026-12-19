@@ -81,7 +81,11 @@ Many HackerOne programs cap your speed and want your traffic identified
 by one global limiter shared by the crawler, robots/sitemap, JS parser,
 file checks and every parallel subdomain — no bursts, redirects count too.
 The web page has fields for speed (0.5/1/2/5/10), HackerOne username and a
-custom header; on the CLI:
+custom header, plus a **program preset** dropdown (Juice Shop local,
+Shutterfly VDP, Files.com, GitHub, FanDuel, Visa) that sets only the rate
+and header name — target URL and header value are always typed by you, and
+a preset is not permission: re-check the program scope/policy on scan day.
+On the CLI:
 
 ```bash
 python -m bugscope scan https://target.com --rate 1 --h1-username myname
