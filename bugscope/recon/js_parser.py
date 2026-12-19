@@ -2,9 +2,9 @@
 import re
 from urllib.parse import urljoin, urlparse
 
-import httpx
 from bs4 import BeautifulSoup
 
+from ..http_policy import RequestPolicy
 from ..models import Endpoint
 
 # Patterns that often indicate API endpoints in JS
@@ -24,17 +24,15 @@ INTERESTING_PARAMS = re.compile(
 
 
 class JSParser:
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str, policy: RequestPolicy = None):
         self.base_url = base_url.rstrip("/")
         self.domain = urlparse(base_url).netloc
+        self.policy = policy or RequestPolicy()
 
     async def extract(self, page_urls: list[str]) -> list[Endpoint]:
         endpoints = []
         js_urls = set()
-        async with httpx.AsyncClient(trust_env=False, 
-            timeout=15, follow_redirects=True,
-            headers={"User-Agent": "BugScopeAI/1.0 (bug bounty recon)"},
-        ) as client:
+        async with self.policy.client(timeout=15, follow_redirects=True) as client:
             # Find JS files from pages
             for page_url in page_urls[:20]:
                 try:

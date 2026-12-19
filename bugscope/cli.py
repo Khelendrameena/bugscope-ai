@@ -18,22 +18,25 @@ from .recon.extractor import Extractor
 from .recon.js_parser import JSParser
 from .recon.subdomains import SubdomainEnumerator
 from .recon.files import FileScanner
+from .http_policy import DEFAULT_RATE, RequestPolicy
 from .scoring.heuristic import HeuristicScorer
 
 
-async def run_scan(target: str, scorer_name: str, max_pages: int) -> list[ScoredEndpoint]:
+async def run_scan(target: str, scorer_name: str, max_pages: int,
+                   policy: RequestPolicy = None) -> list[ScoredEndpoint]:
+    policy = policy or RequestPolicy()
     start = time.time()
-    print(f"[+] Recon on {target} ...", file=sys.stderr)
-    crawler = Crawler(target, max_pages=max_pages)
+    print(f"[+] Recon on {target} ({policy.describe()}) ...", file=sys.stderr)
+    crawler = Crawler(target, max_pages=max_pages, policy=policy)
     crawled = await crawler.crawl()
     print(f"    [{time.time()-start:.0f}s] Crawled {len(crawled)} pages", file=sys.stderr)
     print(f"[+] Crawled {len(crawled)} pages/forms", file=sys.stderr)
 
-    extractor = Extractor(target)
+    extractor = Extractor(target, policy=policy)
     extra = await extractor.extract()
     print(f"[+] robots.txt/sitemap: {len(extra)} endpoints", file=sys.stderr)
 
-    js_parser = JSParser(target)
+    js_parser = JSParser(target, policy=policy)
     js_eps = await js_parser.extract([e.url for e in crawled])
     print(f"[+] JS files: {len(js_eps)} API endpoints", file=sys.stderr)
 
@@ -61,13 +64,17 @@ async def run_scan(target: str, scorer_name: str, max_pages: int) -> list[Scored
 
 
 async def run_full_scope(
-    target: str, scorer_name: str, max_pages: int
+    target: str, scorer_name: str, max_pages: int, policy: RequestPolicy = None
 ) -> tuple[list, list]:
+    # One policy for every subdomain: the rate limit stays global even
+    # though subdomains are scanned in parallel.
+    policy = policy or RequestPolicy()
     """Full scope scan: all subdomains, routes, files, code."""
     from urllib.parse import urlparse
     domain = urlparse(target).netloc.replace("www.", "")
-    print(f"[+] Enumerating subdomains for {domain} ...", file=sys.stderr)
-    enumerator = SubdomainEnumerator(domain)
+    print(f"[+] Enumerating subdomains for {domain} ({policy.describe()}) ...",
+          file=sys.stderr)
+    enumerator = SubdomainEnumerator(domain, policy=policy)
     subdomains = await enumerator.enumerate()
     print(f"[+] Found {len(subdomains)} subdomains", file=sys.stderr)
     for sd in subdomains[:20]:
@@ -113,13 +120,13 @@ async def run_full_scope(
         async with sem:
             sd_url = f"https://{sd}"
             try:
-                crawler = Crawler(sd_url, max_pages=max_pages // 3)
+                crawler = Crawler(sd_url, max_pages=max_pages // 3, policy=policy)
                 crawled = await crawler.crawl()
-                extractor = Extractor(sd_url)
+                extractor = Extractor(sd_url, policy=policy)
                 extra = await extractor.extract()
-                js_parser = JSParser(sd_url)
+                js_parser = JSParser(sd_url, policy=policy)
                 js_eps = await js_parser.extract([e.url for e in crawled])
-                fs = FileScanner(sd_url)
+                fs = FileScanner(sd_url, policy=policy)
                 sensitive = await fs.check_sensitive_files()
                 sub_eps = crawled + extra + js_eps + sensitive
                 scored = await scorer.score(sub_eps)
@@ -155,9 +162,17 @@ async def run_full_scope(
     return unique, all_secrets
 
 
+def _policy_from(args) -> RequestPolicy:
+    try:
+        return RequestPolicy.build(rate=args.rate, custom_headers=args.header,
+                                   h1_username=args.h1_username)
+    except ValueError as e:
+        raise SystemExit(f"[!] {e}")
+
+
 def cmd_full_scope(args):
     results, secrets = asyncio.run(
-        run_full_scope(args.target, args.scorer, args.max_pages)
+        run_full_scope(args.target, args.scorer, args.max_pages, _policy_from(args))
     )
     output = [
         {
@@ -184,7 +199,8 @@ def cmd_full_scope(args):
         )
 
 def cmd_scan(args):
-    results = asyncio.run(run_scan(args.target, args.scorer, args.max_pages))
+    results = asyncio.run(run_scan(args.target, args.scorer, args.max_pages,
+                                   _policy_from(args)))
     output = [
         {
             "url": r.url,
@@ -211,7 +227,18 @@ def cmd_scan(args):
         )
 
 
-def main():
+def _add_http_flags(parser):
+    parser.add_argument("--rate", type=float, default=DEFAULT_RATE,
+                        help="Max requests/second, global across the scan "
+                             "(default 2; e.g. Files.com 2, Visa 1)")
+    parser.add_argument("--header", action="append", default=[],
+                        metavar="'Name: value'",
+                        help="Custom header on every target request (repeatable)")
+    parser.add_argument("--h1-username",
+                        help="HackerOne username -> sends X-HackerOne header")
+
+
+def build_parser():
     p = argparse.ArgumentParser(prog="bugscope")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan", help="Scan a target")
@@ -220,15 +247,21 @@ def main():
                    help="laya=local Laya model (default, heuristic fallback), heuristic/hev=rules only")
     s.add_argument("--max-pages", type=int, default=50)
     s.add_argument("--output", "-o", help="Save JSON report")
+    _add_http_flags(s)
     f = sub.add_parser("full-scope", help="Scan all subdomains, routes, files")
     f.add_argument("target", help="Target domain (must be in scope / authorized)")
     f.add_argument("--scorer", choices=["laya", "heuristic", "hev"], default="laya")
     f.add_argument("--max-pages", type=int, default=30)
     f.add_argument("--output", "-o", help="Save JSON report")
+    _add_http_flags(f)
     w = sub.add_parser("web", help="Local web page (scan + results + full report)")
     w.add_argument("--port", type=int, default=8500)
     w.add_argument("--no-browser", action="store_true")
-    args = p.parse_args()
+    return p
+
+
+def main():
+    args = build_parser().parse_args()
     if args.cmd == "web":
         from .web import serve
         serve(port=args.port, open_browser=not args.no_browser)

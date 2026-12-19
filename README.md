@@ -64,13 +64,37 @@ python -m bugscope web
 ```
 
 Opens **http://localhost:8500** — enter the target, pick scorer
-(Laya / heuristic), max pages and subdomains, tick the in-scope
+(Laya / heuristic), max pages, subdomains, request speed,
+HackerOne username / custom header, tick the in-scope
 confirmation, and hit **Scan**. You get live progress (stage, %,
 elapsed time, log), summary cards, a ranked searchable endpoint
 table with per-class score bars, click-any-endpoint details, the full
 report in the page, JSON/HTML download, copy-summary, cancel, and
 history of past scans (`~/.bugscope/scans`). Stdlib only, no extra
 install. Different port: `python -m bugscope web --port 9000`.
+
+## Rate limit and identifying headers (program rules)
+
+Many HackerOne programs cap your speed and want your traffic identified
+(Files.com 2 req/sec, Visa 1 req/sec, FanDuel wants an `X-HackerOne:
+<username>` header). BugScope defaults to **2 requests/second**, enforced
+by one global limiter shared by the crawler, robots/sitemap, JS parser,
+file checks and every parallel subdomain — no bursts, redirects count too.
+The web page has fields for speed (0.5/1/2/5/10), HackerOne username and a
+custom header; on the CLI:
+
+```bash
+python -m bugscope scan https://target.com --rate 1 --h1-username myname
+python -m bugscope full-scope https://target.com --rate 2 \
+    --header "X-HackerOne: myname" --header "X-Bug-Bounty: research"
+```
+
+Every target request carries `User-Agent: BugScopeAI/1.0 (authorized bug
+bounty research)` plus your headers. Program headers are not sent to
+third parties (crt.sh), and header *values* are never saved in reports —
+only their names and the rate used. Read the program policy first: some
+programs ban automated scanning outright, and a rate limit does not make
+a banned scan allowed.
 
 ## Full Scope Scan
 

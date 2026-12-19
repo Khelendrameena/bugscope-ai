@@ -40,6 +40,23 @@ tr.ep{cursor:pointer}tr.ep:hover{background:#182040}.url{word-break:break-all;co
 <div><label>Subdomains</label><select id="subs">
 <option value="">Nahi — sirf ye site</option><option value="1">Haan — full scope (slow)</option></select></div>
 </div>
+<div class="row">
+<div><label>Speed — requests/second (program ki limit dekho)</label><select id="rate">
+<option value="0.5">0.5 — bahut dheere</option>
+<option value="1">1 — jaise Visa</option>
+<option value="2" selected>2 — default, jaise Files.com</option>
+<option value="5">5</option><option value="10">10 — sirf jab program allow kare</option>
+</select></div>
+<div><label>HackerOne username (X-HackerOne header jayega)</label>
+<input type="text" id="h1" placeholder="jaise khelendra1010"></div>
+<div><label>Custom header (optional)</label>
+<input type="text" id="hname" placeholder="Header naam, jaise X-Bug-Bounty"></div>
+</div>
+<div class="row"><div><label>Custom header value</label>
+<input type="text" id="hvalue" placeholder="Value"></div></div>
+<p class="muted">Limit poore scan par ek saath lagti hai — parallel subdomains bhi milkar
+usse zyada request nahi bhej sakte. Har request par BugScope ka User-Agent aur upar wale
+headers jayenge. Header ki value report me save nahi hoti.</p>
 <label style="margin-top:16px;font-size:14px;color:#e6e9f5">
 <input type="checkbox" id="auth"> ✅ Ye target in-scope hai / mere paas permission hai</label>
 <p><button id="go" onclick="start()">🔍 Scan shuru karo</button>
@@ -81,7 +98,9 @@ async function start(){
  $('err').textContent='';
  const r=await fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({target:$('target').value,scorer:$('scorer').value,
-   max_pages:+$('pages').value,subdomains:!!$('subs').value,authorized:$('auth').checked})});
+   max_pages:+$('pages').value,subdomains:!!$('subs').value,rate:+$('rate').value,
+   h1_username:$('h1').value,header_name:$('hname').value,header_value:$('hvalue').value,
+   authorized:$('auth').checked})});
  const d=await r.json();
  if(!r.ok){$('err').textContent=d.error||'Error';return}
  job=d.id;$('prog').classList.remove('hidden');$('results').classList.add('hidden');
@@ -108,7 +127,8 @@ function show(r){
   ['🟡 Medium',s.medium,'md'],['🟢 Low',s.low,'lo']]
   .map(x=>`<div class="card" style="margin:0"><div class="num ${x[2]}">${x[1]}</div>${x[0]}</div>`).join('');
  $('rtitle').textContent='📄 Full report — '+r.target;
- $('rmeta').textContent=`${r.date} · ${r.duration_s}s · Engine: ${r.engine} · ${r.note}`;
+ $('rmeta').textContent=`${r.date} · ${r.duration_s}s · Engine: ${r.engine}`+(r.rate_rps?` · max ${r.rate_rps} req/sec`:'')
+  +((r.request_headers||[]).length?` · headers: ${r.request_headers.join(', ')}`:'')+` · ${r.note}`;
  const vs=[...new Set(r.endpoints.map(e=>e.top_vuln))];
  $('fv').innerHTML='<option value="">Sab vuln classes</option>'+vs.map(v=>`<option>${esc(v)}</option>`).join('');
  $('detail').innerHTML='';draw();

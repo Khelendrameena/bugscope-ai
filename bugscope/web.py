@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from .http_policy import DEFAULT_RATE, RequestPolicy
 from .recon.crawler import Crawler
 from .recon.extractor import Extractor
 from .recon.js_parser import JSParser
@@ -24,6 +25,7 @@ from .scoring.heuristic import HeuristicScorer
 HISTORY_DIR = Path(os.environ.get(
     "BUGSCOPE_HISTORY", Path.home() / ".bugscope" / "scans"))
 JOBS = {}
+ALLOWED_RATES = (0.5, 1.0, 2.0, 5.0, 10.0)
 LOCK = threading.Lock()
 
 
@@ -46,10 +48,11 @@ def _summary(eps):
 
 
 class Job:
-    def __init__(self, target, scorer, max_pages, subdomains):
+    def __init__(self, target, scorer, max_pages, subdomains, policy=None):
         self.id = uuid.uuid4().hex[:12]
         self.target, self.scorer = target, scorer
         self.max_pages, self.subdomains = max_pages, subdomains
+        self.policy = policy or RequestPolicy()
         self.status = "running"      # running/done/error/cancelled
         self.stage, self.percent = "Starting", 2
         self.log, self.start = [], time.time()
@@ -78,20 +81,22 @@ class Job:
     async def _pipeline(self):
         t = self.target
         if self.subdomains:
-            self.say("Full-scope: subdomains dhundh raha hu (time lagega)…",
+            self.say(f"Full-scope ({self.policy.describe()}): subdomains "
+                     "dhundh raha hu (time lagega)…",
                      "Subdomains + recon", 10)
             from .cli import run_full_scope
-            results, secrets = await run_full_scope(t, self.scorer, self.max_pages)
+            results, secrets = await run_full_scope(t, self.scorer, self.max_pages,
+                                                    self.policy)
             self.say(f"Full scope done: {len(results)} endpoints", "Scoring", 90)
             return results, "full-scope (" + self.scorer + ")", secrets
-        self.say(f"Recon shuru: {t}", "Crawling pages", 8)
-        crawled = await Crawler(t, max_pages=self.max_pages).crawl()
+        self.say(f"Recon shuru: {t} ({self.policy.describe()})", "Crawling pages", 8)
+        crawled = await Crawler(t, max_pages=self.max_pages, policy=self.policy).crawl()
         self.check()
         self.say(f"Crawled {len(crawled)} pages/forms", "robots.txt / sitemap", 38)
-        extra = await Extractor(t).extract()
+        extra = await Extractor(t, policy=self.policy).extract()
         self.check()
         self.say(f"robots/sitemap: {len(extra)} endpoints", "JS files parsing", 52)
-        js_eps = await JSParser(t).extract([e.url for e in crawled])
+        js_eps = await JSParser(t, policy=self.policy).extract([e.url for e in crawled])
         self.check()
         self.say(f"JS files: {len(js_eps)} API endpoints", "Dedupe", 64)
         seen, unique = set(), []
@@ -137,6 +142,9 @@ class Job:
                 "date": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "scorer": self.scorer, "engine": engine,
                 "subdomains": self.subdomains, "max_pages": self.max_pages,
+                "rate_rps": self.policy.rate,
+                # Names only: a header value may be sensitive.
+                "request_headers": self.policy.header_names,
                 "duration_s": round(time.time()-self.start, 1),
                 "summary": _summary(eps), "endpoints": eps,
                 "secrets": secrets, "log": self.log,
@@ -241,9 +249,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "Target URL daalo"}, 400)
             if not target.startswith(("http://", "https://")):
                 target = "https://" + target
+            try:
+                rate = float(data.get("rate") or DEFAULT_RATE)
+            except (TypeError, ValueError):
+                rate = -1
+            if rate not in ALLOWED_RATES:
+                return self._json({"error": "Rate inme se chuno: "
+                                    + ", ".join(f"{r:g}" for r in ALLOWED_RATES)
+                                    + " req/sec"}, 400)
+            name = (data.get("header_name") or "").strip()
+            value = (data.get("header_value") or "").strip()
+            if bool(name) != bool(value):
+                return self._json({"error": "Custom header ka naam aur value "
+                                    "dono daalo, ya dono khaali chhodo."}, 400)
+            try:
+                policy = RequestPolicy.build(
+                    rate=rate, custom_headers={name: value} if name else {},
+                    h1_username=data.get("h1_username"))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
             job = Job(target, "laya" if data.get("scorer") == "laya" else "heuristic",
                       max(5, min(500, int(data.get("max_pages") or 50))),
-                      bool(data.get("subdomains")))
+                      bool(data.get("subdomains")), policy)
             with LOCK:
                 JOBS[job.id] = job
             threading.Thread(target=job.run, daemon=True).start()

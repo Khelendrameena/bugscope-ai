@@ -2,22 +2,19 @@
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree
 
-import httpx
-
+from ..http_policy import RequestPolicy
 from ..models import Endpoint
 
 
 class Extractor:
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str, policy: RequestPolicy = None):
         self.base_url = base_url.rstrip("/")
         self.domain = urlparse(base_url).netloc
+        self.policy = policy or RequestPolicy()
 
     async def extract(self) -> list[Endpoint]:
         endpoints = []
-        async with httpx.AsyncClient(trust_env=False, 
-            timeout=15, follow_redirects=True,
-            headers={"User-Agent": "BugScopeAI/1.0 (bug bounty recon)"},
-        ) as client:
+        async with self.policy.client(timeout=15, follow_redirects=True) as client:
             # robots.txt
             try:
                 resp = await client.get(urljoin(self.base_url, "/robots.txt"))

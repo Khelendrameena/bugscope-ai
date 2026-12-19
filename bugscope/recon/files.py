@@ -2,8 +2,7 @@
 import re
 from urllib.parse import urljoin
 
-import httpx
-
+from ..http_policy import RequestPolicy
 from ..models import Endpoint
 
 # Sensitive files to check
@@ -31,15 +30,14 @@ SECRET_PATTERNS = [
 
 
 class FileScanner:
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str, policy: RequestPolicy = None):
         self.base_url = base_url.rstrip("/")
+        self.policy = policy or RequestPolicy()
 
     async def check_sensitive_files(self) -> list[Endpoint]:
         """Check for exposed sensitive files."""
         found = []
-        async with httpx.AsyncClient(
-            trust_env=False, timeout=10, follow_redirects=False
-        ) as client:
+        async with self.policy.client(timeout=10, follow_redirects=False) as client:
             for path in SENSITIVE_FILES:
                 url = urljoin(self.base_url, path)
                 try:
@@ -71,7 +69,7 @@ class FileScanner:
     async def check_source_maps(self, js_urls: list[str]) -> list[Endpoint]:
         """Check for exposed .js.map source maps (leak original source)."""
         found = []
-        async with httpx.AsyncClient(trust_env=False, timeout=10) as client:
+        async with self.policy.client(timeout=10) as client:
             for js_url in js_urls[:20]:
                 map_url = js_url + ".map"
                 try:

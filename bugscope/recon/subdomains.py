@@ -3,7 +3,7 @@ import asyncio
 import json
 from urllib.parse import urlparse
 
-import httpx
+from ..http_policy import RequestPolicy
 
 # Common subdomains to brute force
 COMMON_SUBDOMAINS = [
@@ -20,16 +20,16 @@ COMMON_SUBDOMAINS = [
 
 
 class SubdomainEnumerator:
-    def __init__(self, domain: str):
+    def __init__(self, domain: str, policy: RequestPolicy = None):
         self.domain = domain
+        self.policy = policy or RequestPolicy()
 
     async def via_ct_logs(self) -> set[str]:
         """Get subdomains from Certificate Transparency (crt.sh)."""
         subs = set()
         try:
-            async with httpx.AsyncClient(
-                trust_env=False, timeout=20
-            ) as client:
+            # crt.sh is not the target: rate-limited, but no program headers
+            async with self.policy.client(timeout=20, include_custom=False) as client:
                 url = f"https://crt.sh/?q=%25.{self.domain}&output=json"
                 resp = await client.get(url)
                 if resp.status_code == 200:
