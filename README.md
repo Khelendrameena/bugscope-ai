@@ -1,34 +1,61 @@
 # BugScope AI
 
-AI-powered bug bounty reconnaissance. Automatically discovers every endpoint in a target's scope, then scores each one for bug probability using Jev (TypeSafe AI's decision model) — so you hunt where bugs are most likely, not blindly.
+AI-assisted bug bounty reconnaissance. Discovers endpoints in a target's
+scope, then ranks each one by bug likelihood using **Laya**, an open-source
+local decision model — so you hunt where bugs are most likely, not blindly.
+No API key, no cloud call, no endpoint data leaves your machine.
+
+> **Authorized use only.** Scan targets you own or that are explicitly
+> in scope for a bug bounty / pentest engagement. Scores are *candidates
+> for manual testing*, never proof of a vulnerability.
 
 ## How it works
 
 1. **Recon**: Crawl the target, extract JS files, parse API endpoints, forms, robots.txt, sitemap.xml
-2. **Score**: Each endpoint is sent to Jev with typed questions like "How likely is IDOR here?" — Jev returns calibrated probabilities in ~100ms
-3. **Rank**: Endpoints sorted by bug probability. Hunt the top ones first.
+2. **Score**: Each endpoint is described as text and given to Laya
+   (`convaiinnovations/laya-multilingual`, 322M mmBERT + decision head,
+   non-generative) with one typed `noul` question per class — IDOR, XSS,
+   SQLi, auth bypass, SSRF, info disclosure
+3. **Rank**: Endpoints sorted by candidate score. Test the top ones first, by hand.
+
+### Honest scoring notes
+
+- Laya's multilingual checkpoint is **uncalibrated and can be over-confident**,
+  so a score is a ranking signal, not a calibrated probability and not a finding.
+- Final score = **0.6 × Laya + 0.4 × built-in heuristics**. If Laya is not
+  installed or fails to load/predict, BugScope falls back to heuristics only
+  and says so in the output — a scan never crashes because of the model.
+- The model only sees the endpoint's URL, method, parameter names, auth flag,
+  discovery source and JS snippet. It does not test the endpoint.
 
 ## Quick start
 
+Python 3.10+ (Laya requirement).
+
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m bugscope scan https://target.com --output report.json
 ```
 
-With Jev API key (get one at typesafe.ai):
-```bash
-export JEV_API_KEY=your_key
-python -m bugscope scan https://target.com --scorer jev
-```
+Laya is the default scorer. **First run downloads the model once**
+(~1.3 GB into the Hugging Face cache; `pip install` also pulls torch +
+transformers, which is the bigger download). After that it runs fully
+offline, on CUDA if a GPU is available, otherwise CPU. The model is loaded
+once per run and reused for every endpoint/subdomain.
 
-Without a key, uses the built-in heuristic scorer (no API needed).
-
-## Dashboard
+Rules only, no model at all:
 
 ```bash
-python -m bugscope dashboard report.json
-# Open http://localhost:8080
+python -m bugscope scan https://target.com --scorer heuristic
 ```
+
+Configuration (optional env vars):
+
+| Variable | Meaning |
+|---|---|
+| `LAYA_MODEL_ID` | Override the Hugging Face model id |
+| `BUGSCOPE_LAYA=0` | Disable Laya, use heuristics |
 
 ## Full Scope Scan
 
@@ -36,6 +63,25 @@ python -m bugscope dashboard report.json
 python -m bugscope full-scope https://target.com -o report.json
 ```
 
-This enumerates ALL subdomains (via CT logs + DNS brute force), then scans
-each one: routes, JS files, sensitive files (`.git/HEAD`, `.env`, etc.),
-source maps, and hardcoded secrets (AWS keys, GitHub tokens, etc.).
+This enumerates subdomains (CT logs + DNS), then scans each one: routes,
+JS files and sensitive-file checks. Only run it on domains whose subdomains
+are in scope too.
+
+## Dashboard
+
+`dashboard/index.html` is a static viewer for a saved JSON report.
+
+## Tests
+
+```bash
+python -m pytest tests/ -q
+```
+
+Laya tests use a mocked agent with the real `predict()` response shape, so
+they need no model download. The real-model run should be verified once on
+the machine that will use it (first scan above does that).
+
+## History
+
+Originally scored with the Jev (TypeSafe AI) API. Replaced in Dec 2026 with
+local open-source Laya: no key, no per-call cost, nothing sent to a third party.

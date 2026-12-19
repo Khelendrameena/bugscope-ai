@@ -15,7 +15,7 @@ class Endpoint:
     js_context: str = ""  # surrounding code snippet if found in JS
 
     def to_state(self) -> dict:
-        """Convert to Jev 'state' dict."""
+        """Convert to a scorer 'state' dict."""
         return {
             "url": self.url,
             "method": self.method,
@@ -28,7 +28,7 @@ class Endpoint:
 
 @dataclass
 class ScoredEndpoint:
-    """An endpoint with Jev probability scores."""
+    """An endpoint with vulnerability-candidate scores."""
     endpoint: Endpoint
     scores: dict = field(default_factory=dict)  # vuln_class -> probability
     top_vuln: str = ""

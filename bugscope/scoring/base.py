@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 
 from ..models import Endpoint, ScoredEndpoint
 
-# Vulnerability classes Jev scores
+# Vulnerability classes the scorers rank
 VULN_CLASSES = ["idor", "xss", "sqli", "auth_bypass", "ssrf", "info_disclosure"]
 
 

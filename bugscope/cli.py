@@ -48,10 +48,11 @@ async def run_scan(target: str, scorer_name: str, max_pages: int) -> list[Scored
     print(f"[+] Total unique endpoints: {len(unique)}", file=sys.stderr)
 
     # Score
-    if scorer_name == "jev":
-        from .scoring.jev import JevScorer
-        scorer = JevScorer()
-        print("[+] Scoring with Jev ...", file=sys.stderr)
+    if scorer_name == "laya":
+        from .scoring.laya import LayaScorer
+        scorer = LayaScorer()
+        print("[+] Scoring with local Laya (first run downloads the model once) ...",
+              file=sys.stderr)
     else:
         scorer = HeuristicScorer()
         print("[+] Scoring with heuristic engine ...", file=sys.stderr)
@@ -98,9 +99,9 @@ async def run_full_scope(
           file=sys.stderr)
 
     # Pick scorer once
-    if scorer_name == "jev":
-        from .scoring.jev import JevScorer
-        scorer = JevScorer()
+    if scorer_name == "laya":
+        from .scoring.laya import LayaScorer
+        scorer = LayaScorer()  # model loaded once, reused for every subdomain
     else:
         scorer = HeuristicScorer()
 
@@ -215,18 +216,18 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan", help="Scan a target")
     s.add_argument("target", help="Target URL (must be in scope / authorized)")
-    s.add_argument("--scorer", choices=["hev", "jev"], default="hev",
-                   help="hev=heuristic (default), jev=Jev API")
+    s.add_argument("--scorer", choices=["laya", "heuristic", "hev"], default="laya",
+                   help="laya=local Laya model (default, heuristic fallback), heuristic/hev=rules only")
     s.add_argument("--max-pages", type=int, default=50)
     s.add_argument("--output", "-o", help="Save JSON report")
     f = sub.add_parser("full-scope", help="Scan all subdomains, routes, files")
     f.add_argument("target", help="Target domain (must be in scope / authorized)")
-    f.add_argument("--scorer", choices=["hev", "jev"], default="hev")
+    f.add_argument("--scorer", choices=["laya", "heuristic", "hev"], default="laya")
     f.add_argument("--max-pages", type=int, default=30)
     f.add_argument("--output", "-o", help="Save JSON report")
     args = p.parse_args()
     # Normalize scorer name
-    args.scorer = "jev" if args.scorer == "jev" else "heuristic"
+    args.scorer = "laya" if args.scorer == "laya" else "heuristic"
     if args.cmd == "scan":
         cmd_scan(args)
     elif args.cmd == "full-scope":

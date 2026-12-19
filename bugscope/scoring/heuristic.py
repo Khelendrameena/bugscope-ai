@@ -1,7 +1,8 @@
-"""Heuristic scorer - local fallback when no Jev API key.
+"""Heuristic scorer - rules-only scorer and Laya fallback.
 
-Uses bug-bounty heuristics to estimate bug probability.
-Not as good as Jev, but works offline with zero setup.
+Uses bug-bounty heuristics to estimate bug probability. Works offline
+with zero setup, and is blended into / substituted for Laya scores when
+the local model is unavailable.
 """
 import re
 

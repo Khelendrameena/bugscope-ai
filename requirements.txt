@@ -1,3 +1,8 @@
 httpx>=0.27.0
 beautifulsoup4>=4.12.0
 tqdm>=4.66.0
+# Local Laya decision model (open source, no API key). Python 3.10+.
+# convaiinnovations/laya-multilingual - mmBERT-base, 322M params, NON-generative.
+# Pulls torch + transformers; first run downloads weights once (~1.3 GB cache).
+# Skip this line only if you want the rules-only heuristic scorer.
+laya>=0.3.4
